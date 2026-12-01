@@ -1,0 +1,96 @@
+import asyncio
+from contextlib import asynccontextmanager
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+
+from connectors.client import ConnectorError, Connectors, Vault, endpoint
+from runtime.gpu import Evidence, GPU
+from studio_app.chat import catalog, generate
+from studio_app.store import Store
+
+
+class LocalContracts(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.store = Store(Path(self.tmp.name) / "test.sqlite3")
+        self.cid = self.store.add("https://example.invalid/mcp")
+        self.schema = {"name": "lookup", "description": "Fixture only",
+                       "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}}}
+        self.store.discovered(self.cid, [self.schema])
+
+    def test_https_and_no_url_credentials(self):
+        for value in ("http://a/mcp", "https://user:secret@a/mcp", "https://a/mcp?token=value"):
+            with self.assertRaises(ValueError):
+                endpoint(value)
+
+    def test_discovery_is_opt_in(self):
+        self.assertEqual(catalog(self.store.connectors()), ([], {}))
+        with self.assertRaises(ValueError):
+            self.store.enable(self.cid, ["unknown"])
+        self.store.enable(self.cid, ["lookup"])
+        tools, names = catalog(self.store.connectors())
+        self.assertEqual(tools[0]["function"]["parameters"], self.schema["inputSchema"])
+        self.assertEqual(list(names.values()), [(self.cid, "lookup")])
+        self.store.discovered(self.cid, [])
+        self.assertEqual(catalog(self.store.connectors()), ([], {}))
+
+    def test_gpu_evidence(self):
+        ev = Evidence("CUDA0", GPU)
+        ev.observe(f"using device CUDA0 ({GPU})")
+        ev.observe("offloaded 4/25 layers to GPU")
+        self.assertEqual(ev.snapshot(), (True, (4,25)))
+        self.assertEqual(set(ev.missing_cuda_buffers()), {"kv","compute","model"})
+
+    def test_credential_is_dpapi_protected(self):
+        vault = Vault(self.store, self.cid)
+        value = "offline-fixture-token-123"
+        vault.write("bearer", value)
+        self.assertEqual(vault.read("bearer"), value)
+        self.assertNotIn(value.encode(), self.store.path.read_bytes())
+        self.assertNotIn(value, str(self.store.connectors()))
+
+    def test_oauth_callback_bound_to_attempt(self):
+        links = Connectors(self.store)
+        async def exchange():
+            future = asyncio.get_running_loop().create_future()
+            links.signins[self.cid] = ("https://example.invalid/authorize", "expected", future)
+            self.assertFalse(links.callback(self.cid, "code", "wrong"))
+            self.assertTrue(links.callback(self.cid, "code", "expected"))
+            self.assertEqual(await future, ("code", "expected"))
+            self.assertFalse(links.callback(self.cid, "replay", "expected"))
+        asyncio.run(exchange())
+
+    async def test_revoked_before_dispatch(self):
+        self.store.enable(self.cid, ["lookup"])
+        client = Connectors(self.store)
+        session = AsyncMock()
+        @asynccontextmanager
+        async def handshake(row):
+            self.store.enable(self.cid, [])
+            yield session
+        with patch.object(client, "session", handshake), self.assertRaises(ConnectorError):
+            await client.call(self.cid, "lookup", {})
+        session.call_tool.assert_not_awaited()
+
+    async def test_fragmented_tool_calls_are_returned_to_model(self):
+        self.store.enable(self.cid, ["lookup"])
+        client = AsyncMock()
+        client.call.return_value = ("fixture-result", False)
+        async def inference(http, messages, tools):
+            if messages[-1]["role"] == "tool":
+                self.assertEqual(messages[-1]["tool_call_id"], "call-1")
+                self.assertEqual(messages[-1]["content"], "fixture-result")
+                yield {"content": "Fixture answer."}
+            else:
+                name = tools[0]["function"]["name"]
+                yield {"tool_calls":[{"index":0,"id":"call-1","function":{"name":name,"arguments":'{"query"'}}]}
+                yield {"tool_calls":[{"index":0,"function":{"arguments":':"example"}'}}]}
+        with patch("studio_app.chat.deltas", inference):
+            events = [e async for e in generate("a"*32, "Fixture question", self.store, client)]
+        client.call.assert_awaited_once_with(self.cid, "lookup", {"query":"example"})
+        self.assertEqual([e.get("status") for e in events if e["kind"] == "tool"], ["Calling","Completed"])
+        self.assertEqual(events[-1]["kind"], "done")
+        self.assertEqual(self.store.turns("a"*32)[0][0][-1]["content"], "Fixture answer.")

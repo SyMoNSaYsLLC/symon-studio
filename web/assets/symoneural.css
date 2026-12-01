@@ -1,0 +1,3253 @@
+:root {
+    --bg: #0e100f;
+    --panel: #161a18;
+    --line: #28302b;
+    --fg: #f2f6f3;
+    --dim: #a8b3ac;
+    /* --faint was #77837b, which measured 4.83:1 against --bg. That passes AA for body text
+       by 0.33 of a point -- and then this token is used on 68 declarations, almost all of
+       them at --t6/--t7, i.e. 10.5-11.5px captions, unit detail lines and provenance tags.
+       AA's 4.5:1 threshold assumes ~16px; at 10.5px a ratio that close to the line is a
+       caption people skip rather than read. #8d9a92 measures 6.52:1, which is the same
+       increase applied to the whole family of small text at once. Garrett asked for
+       "colors that make it easier to read"; this is that, in one token. */
+    --faint: #8d9a92;
+    --accent: #2ee08a;
+    --accent-ink: #06170f;
+    --amber: #ffab3d;
+    --panel2: #1c221e;
+    --max: 1120px;
+
+    /* ---------- THE TYPE SCALE: SEVEN SIZES, AND ONLY SEVEN ----------
+       Garrett: "fonts sizes should follow a strict 4 or 5 size configuration
+       setting", settled at six steps plus a floor. Before this block the site
+       rendered 28 distinct sizes across fifteen pages, two of them below the
+       10.5px legibility floor (.mod .tag at 9.5px, .cu-railhead at 10px) and
+       two of them nobody had chosen at all -- twelve declarations were written
+       `font:600 12.5px/1 inherit`, which is INVALID (`inherit` is a CSS-wide
+       keyword, not a font-family, so the whole declaration is dropped) and left
+       .ns-tab at the inherited 14.1px and every button at Chrome's 13.333px
+       control default. Those are repaired; do not write `inherit` as the family
+       inside a `font:` shorthand.
+
+       EVERY font-size in this file references one of these seven. Adding an
+       eighth here, or writing a raw px size anywhere below, defeats the point:
+       the scale is meant to be enforceable, and it is checked by re-running the
+       type audit and counting the distinct sizes the DOM reports.
+
+         --t1  display / hero headline
+         --t2  page headings
+         --t3  section headings and large readings
+         --t4  lead paragraphs, emphasis, and the body default
+         --t5  body -- the workhorse
+         --t6  secondary text, captions, unit detail lines
+         --t7  the floor: tags, badges, small labels. NOTHING RENDERS BELOW IT.
+
+       --t4 is 14.5px rather than 15px on purpose. The header and footer wordmark
+       carries `<b style="font-size:14.5px">` as an INLINE style in seventeen HTML
+       files, and an inline style cannot be overridden from here without
+       `!important`. Landing the token on the value already in the markup makes
+       those seventeen conformant by construction instead of by a specificity
+       fight. It is still larger than the 14.1px body it replaces. */
+    --t1: 40px;
+    --t2: 28px;
+    --t3: 20px;
+    --t4: 14.5px;
+    --t5: 12.5px;
+    --t6: 11.5px;
+    --t7: 10.5px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:92px}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font:var(--t4)/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Inter,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  img{max-width:100%; display:block}
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 28px}
+  h1,h2,h3{text-wrap:balance}
+  ::selection{background:rgba(46,224,138,.28)}
+
+  /* The amber "Under Construction" banner that used to sit above the header is gone --
+     the site is live and production, and a permanent construction notice on a page whose
+     whole argument is "this machine is running right now" undercut it. `pulse` stays: the
+     banner introduced it, but four live indicators use it -- the stage LED, the streaming
+     caret, the nav badge and the rack lamps. */
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky; top:0; z-index:20; backdrop-filter:blur(14px);
+    background:rgba(14,16,15,.84); border-bottom:1px solid var(--line);
+  }
+  /* Scoped to `header` deliberately: `.bar` is defined a second time further
+     down as a rack gauge (height:7px). That later rule was winning on equal
+     specificity and collapsing the site header to 7px on every page. Scoping
+     this one raises its specificity so source order stops mattering. */
+  header .bar{display:flex; align-items:center; gap:14px; height:66px}
+  .logo{display:flex; align-items:center; gap:11px; text-decoration:none; font-weight:650; letter-spacing:.01em}
+  .logo img{width:30px; height:30px}
+  .logo b{font-weight:650}
+  /* The parent-company line, beside the wordmark. Sized at `--t7` so its line box stays
+     under the 30px logo and cannot grow `header .bar`'s 66px: every section page fits one
+     screen with single-digit pixels of headroom, and a taller header would spend that
+     budget on all 23 pages at once. Hidden at the narrow breakpoint below, where the bar
+     already wraps and the nav needs the width more than the ownership note does. */
+  .llc{font-size:var(--t7); color:var(--faint); letter-spacing:.02em; white-space:nowrap}
+  .llc b{color:var(--dim); font-weight:600}
+  /* Same `.bar` collision as above, second half: the gauge rule `.bar i` paints a
+     green gradient fill, and the logo's <i> lives inside `header .bar`. Scoped
+     higher so the wordmark stops rendering as a filled meter. */
+  header .bar i, .logo b i{
+    display:inline; height:auto; width:auto; background:none; box-shadow:none;
+    border-radius:0; animation:none; font-style:normal; color:var(--accent);
+  }
+  nav{margin-left:auto; display:flex; align-items:center; gap:24px}
+  nav a{color:var(--dim); text-decoration:none; font-size:var(--t5)}
+  nav a:hover{color:var(--fg)}
+  a:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px}
+  .cta{
+    display:inline-flex; align-items:center; gap:8px; text-decoration:none;
+    background:var(--accent); color:var(--accent-ink); font-weight:650; font-size:var(--t5);
+    padding:9px 18px; border-radius:999px; border:1px solid transparent;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .cta:hover{background:#4af09e; transform:translateY(-1px)}
+  .cta.ghost{background:transparent; color:var(--fg); border-color:var(--line)}
+  .cta.ghost:hover{background:var(--panel2); border-color:#3a453e}
+  /* One breakpoint, and it applies to everything in the nav.
+     There used to be two: 940px hid the nav links, and 560px hid the two dropdowns --
+     which were <button>, so the first rule never touched them. Measured at 390px the nav
+     ran to x=512 on a 390px viewport, pushing "Have one built" off screen and overlapping
+     the wordmark. The dropdowns are plain links now, so one rule covers the lot, and it
+     moved down to 780px because five links plus the CTA measure ~714px with the logo and
+     gutters -- hiding them at 940 gave a tablet a header with nothing in it. Below that
+     the header keeps the wordmark and the one action; the full index is the card grid on
+     the front page and the footer. */
+  @media (max-width:780px){ nav a:not(.cta){display:none} }
+
+  /* THE BAND JUST ABOVE THAT BREAKPOINT WAS BROKEN, and it is live on the site today.
+     The note above sizes the 780px cutoff from "five links plus the CTA". The four prompt
+     surfaces and the operator pages carry SIX plus the CTA -- they add "Live stack" -- so the
+     breakpoint was calibrated against the shorter of the site's two navs and the longer one
+     overflowed the moment the links became visible. Measured on the unmodified production
+     stylesheet, /chat.html, how far the furthest nav item sticks out past `header .bar`'s own
+     right edge:
+
+       781px  66px past      800px  47px past      820px  27px past      860px  clear
+
+     and across that whole band the wordmark is squeezed from 138px to 108px, because flex
+     shrinks `.logo` before it gives up on the nav. It reproduces on chat, image, ravencalc,
+     remix, streamer, miner, gateway and sigils -- every page with the six-link nav -- and not on
+     overview/livestack/controlboard/receipts, which have five.
+
+     Tightening the gap is the fix rather than hiding a link: six gaps at 24px are 144px of
+     the 634px the nav occupies, so the space is in the spacing, not in the words. 12px across
+     the band recovers 72px, which clears the worst case (66px) with room. CLAUDE.md permits
+     folding and forbids dropping, and this drops nothing at all -- every link stays clickable
+     at every width in the band. `.logo` is pinned with `flex:0 0 auto` so the wordmark stops
+     paying for the nav's overflow; it is the site's name and should be the last thing to
+     shrink, not the first.
+
+     Tightening alone was not quite enough and the second half matters. At 12px the worst case
+     went 66px past to 24px past -- better, still broken. So the nav is also allowed to WRAP in
+     this band, with the bar's fixed 66px height becoming a 66px minimum. A flex row with the
+     default `nowrap` has nowhere to put an item that does not fit, so it spills outside the
+     container and over the page; given `flex-wrap:wrap` the same overflow becomes a second
+     row and the header grows by one line to hold it. That is folding, which is allowed, in
+     place of spilling, which is a bug. Safe here specifically because the one-screen gate is
+     `min-width:1301px` -- no page in this band is in no-scroll mode, so a header one row
+     taller cannot eat a panel's height budget. */
+  @media (min-width:781px) and (max-width:900px){
+    header nav{gap:10px 12px; flex-wrap:wrap; justify-content:flex-end}
+    header .logo{flex:0 0 auto}
+    .llc{display:none}
+    header .bar{height:auto; min-height:66px; padding:9px 0}
+  }
+
+  /* ---------- hero ---------- */
+  .hero{padding:80px 0 64px; position:relative; overflow:hidden}
+  .hero::before{
+    content:""; position:absolute; inset:-40% 32% auto -20%; height:640px;
+    background:radial-gradient(closest-side, rgba(46,224,138,.13), transparent 72%);
+    pointer-events:none;
+  }
+  .hero .wrap{position:relative}
+  .eyebrow{
+    font-size:var(--t6); letter-spacing:.17em; text-transform:uppercase;
+    color:var(--accent); margin:0 0 18px; font-weight:600;
+  }
+  .hero h1{
+    margin:0; font-size:clamp(var(--t2),4.6vw,var(--t1)); line-height:1.08;
+    letter-spacing:-.022em; font-weight:680; max-width:20ch;
+  }
+  .hero h1 i{font-style:normal; color:var(--accent)}
+  .lede{margin:19.4px 0 0; color:var(--dim); font-size:var(--t4); max-width:66ch}
+  .actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:32px}
+
+  /* ---------- sections ---------- */
+  section{padding:70px 0; border-top:1px solid var(--line)}
+  /* the rack is the first thing under the hero -- pull it up to meet it */
+  #rack{padding-top:24px; border-top:none}
+  .shead{
+    margin:0 0 10px; font-size:var(--t6); letter-spacing:.17em; text-transform:uppercase;
+    color:var(--accent); font-weight:600; display:flex; align-items:center; gap:10px;
+  }
+  .shead img{width:22px; height:22px}
+  section h2{margin:0; font-size:clamp(var(--t3),2.9vw,var(--t2)); letter-spacing:-.016em; font-weight:660}
+  .sub{margin:14px 0 0; color:var(--dim); max-width:72ch}
+
+  /* ---------- grids & cards ---------- */
+  .grid{display:grid; gap:16px; margin-top:34px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:900px){ .g3,.g4{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:620px){ .g2,.g3,.g4{grid-template-columns:1fr} }
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:22px; transition:border-color .14s ease;
+  }
+  .card:hover{border-color:#3a453e}
+  .card img.ico{width:38px; height:38px; margin-bottom:15px}
+  .card h3{margin:0 0 8px; font-size:var(--t4); font-weight:645; letter-spacing:-.005em}
+  .card p{margin:0; color:var(--dim); font-size:var(--t5); line-height:1.62}
+  .card p+p{margin-top:9px}
+  .card code{
+    background:var(--panel2); border:1px solid var(--line); border-radius:5px;
+    padding:1px 6px; font:var(--t5) ui-monospace,"SF Mono",Menlo,Consolas,monospace; color:var(--accent);
+  }
+
+  /* metric tiles */
+  .metric{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px 22px}
+  .metric dt{margin:0; font-size:var(--t7); letter-spacing:.13em; text-transform:uppercase; color:var(--faint); font-weight:650}
+  .metric dd{margin:9px 0 0; font-size:var(--t3); font-weight:660; letter-spacing:-.022em; font-variant-numeric:tabular-nums; line-height:1.1}
+  .metric dd u{text-decoration:none; font-size:var(--t5); font-weight:500; color:var(--dim); margin-left:5px}
+  .metric small{display:block; margin-top:9px; color:var(--faint); font-size:var(--t5); line-height:1.5}
+  .metric.hi dd{color:var(--accent)}
+  .metric.warn dd{color:var(--amber)}
+
+  /* ---------- data tables ---------- */
+  .tw{overflow-x:auto; margin-top:26px; border:1px solid var(--line); border-radius:14px; background:var(--panel)}
+  .tw + .tw{margin-top:16px}
+  table{border-collapse:collapse; width:100%; font-size:var(--t5); font-variant-numeric:tabular-nums}
+  caption{
+    text-align:left; padding:15px 18px 0; color:var(--faint);
+    font-size:var(--t7); letter-spacing:.13em; text-transform:uppercase; font-weight:650;
+  }
+  th,td{text-align:left; padding:12px 18px; border-bottom:1px solid var(--line)}
+  th{font-size:var(--t7); letter-spacing:.12em; text-transform:uppercase; color:var(--faint); font-weight:650; background:var(--panel2); white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(46,224,138,.04)}
+  td.num{white-space:nowrap}
+  td b{color:var(--accent); font-weight:645}
+  td em{font-style:normal; color:var(--amber)}
+  td.k{color:var(--fg); font-weight:560}
+  .tnote{margin:11.4px 0 0; color:var(--faint); font-size:var(--t6); max-width:80ch; line-height:1.62}
+  .tnote code{color:var(--dim); font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:var(--t5)}
+
+  /* ---------- terminal code blocks ---------- */
+  pre.code{
+    margin:26px 0 0; background:#0a0c0b; border:1px solid var(--line);
+    border-radius:14px; padding:0; overflow:hidden;
+  }
+  pre.code .t{
+    display:flex; align-items:center; gap:9px; padding:11px 16px;
+    border-bottom:1px solid var(--line); background:var(--panel2);
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  pre.code .t s{width:9px; height:9px; border-radius:50%; background:var(--line); text-decoration:none; display:block}
+  pre.code .t s.on{background:var(--accent)}
+  pre.code .t s.am{background:var(--amber)}
+  pre.code code{
+    display:block; padding:18px 20px; overflow-x:auto; white-space:pre;
+    font:var(--t6)/1.66 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    color:#cfe0d6;
+  }
+  pre.code .c{color:var(--faint)}
+  pre.code .g{color:var(--accent)}
+  pre.code .a{color:var(--amber)}
+  pre.code .p{color:#7fb8d8}
+
+  /* ---------- callout ---------- */
+  .callout{
+    margin-top:26px; background:rgba(255,171,61,.07);
+    border:1px solid rgba(255,171,61,.28); border-left:3px solid var(--amber);
+    border-radius:0 12px 12px 0; padding:19px 22px;
+  }
+  .callout h3{margin:0 0 8px; font-size:var(--t5); color:var(--amber); font-weight:650; letter-spacing:.01em}
+  .callout p{margin:0; color:var(--dim); font-size:var(--t5); line-height:1.62}
+  .callout p+p{margin-top:10px}
+  .callout strong{color:var(--fg); font-weight:640}
+
+  /* ---------- footer ---------- */
+  footer{border-top:1px solid var(--line); padding:34px 0 46px; background:var(--panel)}
+  .foot{display:flex; align-items:center; gap:17.6px; flex-wrap:wrap; color:var(--faint); font-size:var(--t5)}
+  .foot .logo img{width:22px; height:22px}
+  .foot nav{margin-left:auto; display:flex; gap:22px; flex-wrap:wrap}
+  .foot nav a{color:var(--dim); text-decoration:none; font-size:var(--t5)}
+  .foot nav a:hover{color:var(--accent)}
+  @media (max-width:760px){ .foot nav{margin-left:0; width:100%} }
+
+  /* ==================== playground ==================== */
+  .pgwrap{display:grid; grid-template-columns:1fr 300px; gap:22px; margin-top:34px; align-items:start}
+  @media (max-width:900px){ .pgwrap{grid-template-columns:1fr} }
+
+  .stage{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    min-height:340px; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .stage .head{
+    display:flex; align-items:center; gap:10px; padding:12px 18px;
+    border-bottom:1px solid var(--line); background:var(--panel2);
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  .stage .head s{width:8px;height:8px;border-radius:50%;background:var(--line);text-decoration:none;display:block}
+  .stage .head s.on{background:var(--accent)}
+  .stage .head s.busy{background:var(--amber); animation:pulse 1.1s ease-in-out infinite}
+  .stage .head .grow{margin-left:auto; letter-spacing:.06em; text-transform:none; font-weight:500}
+  .stage .body{padding:18px 20px; overflow-y:auto; flex:1; min-height:0}
+
+  /* chat transcript */
+  .turn{margin-bottom:18px}
+  .turn:last-child{margin-bottom:0}
+  .turn .who{
+    font-size:var(--t7); letter-spacing:.13em; text-transform:uppercase;
+    font-weight:650; margin-bottom:6px; color:var(--faint);
+  }
+  .turn.you .who{color:var(--dim)}
+  .turn.bot .who{color:var(--accent)}
+  .turn .msg{font-size:var(--t4); line-height:1.66; color:var(--fg); white-space:pre-wrap; word-wrap:break-word}
+  .turn.you .msg{color:var(--dim)}
+  .turn .meta{margin-top:8px; font-size:var(--t6); color:var(--faint); font-variant-numeric:tabular-nums}
+  .caret{display:inline-block; width:8px; height:1.05em; background:var(--accent);
+    vertical-align:-2px; animation:pulse 1s steps(2) infinite}
+
+  /* composer */
+  .composer{display:flex; gap:10px; padding:14px 16px; border-top:1px solid var(--line); background:var(--panel2)}
+  /* Roomier than it was. These were 46px and one line high across chat, image, ravencalc
+     and remix -- fine for "hi", cramped for the paragraph-long prompts these surfaces
+     actually get, and an image prompt is usually a paragraph. 80px shows three lines
+     without scrolling, and the chat textarea still auto-grows from here. */
+  .composer textarea, .composer input[type=text]{
+    flex:1; resize:none; background:var(--bg); color:var(--fg);
+    border:1px solid var(--line); border-radius:11px; padding:14px 16px;
+    font:var(--t4)/1.55 ui-sans-serif,system-ui,sans-serif; min-height:70.4px; max-height:228.8px;
+  }
+  /* The button should not stretch to the full height of a tall box. */
+  .composer .cta{align-self:flex-end; flex:0 0 auto; white-space:nowrap}
+
+  /* On a phone the row does not fit: the textarea takes the width it is given and the
+     button was pushed off the right edge of the viewport entirely -- "Generate" was half
+     off screen on a 390px display. Stack instead, and let the button span the width, which
+     is also a bigger tap target than a squeezed pill. */
+  @media (max-width:560px){
+    .composer{flex-wrap:wrap; padding:12px}
+    .composer textarea, .composer input[type=text]{flex:1 1 100%; min-height:150px}
+    .composer .cta{flex:1 1 100%; align-self:stretch; text-align:center}
+  }
+  .composer textarea:focus, .composer input:focus{outline:none; border-color:var(--accent)}
+
+  /* controls panel */
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px}
+  .panel h3{
+    margin:0 0 14.1px; font-size:var(--t7); letter-spacing:.14em; text-transform:uppercase;
+    color:var(--faint); font-weight:650;
+  }
+  .ctl{margin-bottom:17px}
+  .ctl:last-child{margin-bottom:0}
+  .ctl label{display:flex; justify-content:space-between; align-items:baseline;
+    font-size:var(--t6); color:var(--dim); margin-bottom:7px}
+  .ctl label b{color:var(--accent); font-weight:640; font-variant-numeric:tabular-nums; font-size:var(--t6)}
+  .ctl input[type=range]{width:100%; accent-color:var(--accent); height:18px}
+  .ctl input[type=number], .ctl input[type=text], .ctl select{
+    width:100%; background:var(--bg); color:var(--fg); border:1px solid var(--line);
+    border-radius:8px; padding:8px 11px; font:var(--t6) ui-monospace,Menlo,Consolas,monospace;
+  }
+  .seg{display:flex; gap:6px}
+  .seg button{
+    flex:1; background:var(--bg); color:var(--dim); border:1px solid var(--line);
+    border-radius:8px; padding:8px 0; font:600 var(--t6) ui-sans-serif,system-ui,sans-serif; cursor:pointer;
+  }
+  .seg button[aria-pressed=true]{background:var(--accent); color:var(--accent-ink); border-color:transparent}
+  .hint{margin:12.3px 0 0; font-size:var(--t6); line-height:1.55; color:var(--faint)}
+
+  button.cta{cursor:pointer; font-family:inherit}
+  button.cta[disabled]{opacity:.45; cursor:not-allowed; transform:none}
+
+  /* image results */
+  .shot{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--bg)}
+  .shot img{width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:var(--panel2)}
+  .shot .cap{padding:11px 12.3px; font-size:var(--t6); color:var(--faint); line-height:1.6;
+    font-variant-numeric:tabular-nums; border-top:1px solid var(--line)}
+  .shots{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px}
+
+  /* result readouts */
+  .readout{
+    font:var(--t5)/1.7 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    color:var(--fg); word-wrap:break-word;
+  }
+  .readout .k{color:var(--faint); display:inline-block; min-width:46px}
+  .readout .v{color:var(--accent)}
+  .readout .bad{color:var(--amber)}
+
+  .tracks{list-style:none; margin:0; padding:0; counter-reset:t}
+  .tracks li{
+    counter-increment:t; display:flex; gap:13px; padding:11px 0;
+    border-bottom:1px solid var(--line); font-size:var(--t5);
+  }
+  .tracks li:last-child{border-bottom:0}
+  .tracks li::before{
+    content:counter(t,decimal-leading-zero); color:var(--faint);
+    font:650 var(--t6) ui-monospace,Menlo,monospace; padding-top:3px; min-width:19.4px;
+  }
+  .tracks .t{color:var(--fg); font-weight:560}
+  .tracks .a{color:var(--dim)}
+  .tracks .w{display:block; color:var(--faint); font-size:var(--t5); margin-top:3px}
+
+  /* Live badge in the nav. Scoped to the anchor: as a bare .live it also matched the
+     control board legend's <span class="key live">, which is why one of three equal
+     legend entries had a green pill and drew every eye. Same failure as the duplicated
+     .bar rule that collapsed the site header. */
+  a.live{
+    display:inline-flex; align-items:center; gap:7px; background:rgba(46,224,138,.13);
+    border:1px solid rgba(46,224,138,.4); color:var(--accent);
+    border-radius:var(--r-pill); padding:6px 11.4px; font-size:var(--t6); font-weight:600; text-decoration:none;
+  }
+  a.live s{width:7px;height:7px;border-radius:50%;background:var(--accent);
+    text-decoration:none; display:block; animation:pulse 2.2s ease-in-out infinite}
+  a.live:hover{background:rgba(46,224,138,.2)}
+
+  /* ==================== the rack ====================
+     A status board dressed as hardware. Every light here is driven by /api/status --
+     nothing blinks decoratively, because a fake activity LED on a page whose whole
+     argument is "we publish measured numbers" would be the one dishonest pixel. */
+
+  .rack{
+    position:relative; margin-top:34px; padding:18px 0;
+    background:
+      linear-gradient(180deg, #0c0e0d 0%, #0a0c0b 100%);
+    border:1px solid var(--line); border-radius:16px; overflow:hidden;
+  }
+  /* etched circuit traces behind the units */
+  .rack::before{
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.5;
+    background-image:
+      linear-gradient(90deg, rgba(46,224,138,.05) 1px, transparent 1px),
+      linear-gradient(180deg, rgba(46,224,138,.05) 1px, transparent 1px),
+      radial-gradient(circle at 12% 30%, rgba(46,224,138,.07), transparent 42%),
+      radial-gradient(circle at 88% 78%, rgba(127,184,216,.06), transparent 46%);
+    background-size:34px 34px, 34px 34px, 100% 100%, 100% 100%;
+  }
+  .rail{
+    position:absolute; top:0; bottom:0; width:26px; z-index:2;
+    background:linear-gradient(90deg,#191d1b,#121514 55%,#0e100f);
+    border-right:1px solid #232925;
+    display:flex; flex-direction:column; justify-content:space-around; align-items:center; padding:16px 0;
+  }
+  .rail.r{left:auto; right:0; border-right:0; border-left:1px solid #232925;
+    background:linear-gradient(270deg,#191d1b,#121514 55%,#0e100f)}
+  .rail i{
+    display:block; width:7px; height:7px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #2b322d, #0a0c0b 70%);
+    box-shadow:inset 0 1px 1px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.04);
+  }
+  .units{position:relative; z-index:3; margin:0 26px; display:flex; flex-direction:column; gap:9px; padding:0 12px}
+
+  .unit{
+    display:grid; grid-template-columns:auto auto 1fr auto auto; align-items:center; gap:16px;
+    background:linear-gradient(180deg,#181d1a,#121614 60%,#0f1211);
+    border:1px solid #262e29; border-radius:7px; padding:13px 16px;
+    text-decoration:none; color:inherit; position:relative; overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.045), 0 2px 5px rgba(0,0,0,.45);
+    transition:border-color .16s ease, transform .16s ease;
+  }
+  .unit:hover{border-color:#3d4a43; transform:translateX(2px)}
+  .unit[data-state="offline"]{opacity:.55}
+  .unit[data-state="offline"]:hover{transform:none}
+
+  /* LED cluster: power, activity, link */
+  .leds{display:flex; gap:7px; align-items:center}
+  .led{
+    width:8px; height:8px; border-radius:50%; background:#1b211d; position:relative;
+    box-shadow:inset 0 0 2px rgba(0,0,0,.9);
+  }
+  .led.on{background:var(--accent); box-shadow:0 0 7px rgba(46,224,138,.85), inset 0 0 2px rgba(255,255,255,.5)}
+  .led.amber{background:var(--amber); box-shadow:0 0 7px rgba(255,171,61,.85)}
+  .led.blue{background:#7fb8d8; box-shadow:0 0 7px rgba(127,184,216,.8)}
+  .led.blink{animation:led 1.05s steps(2,end) infinite}
+  @keyframes led{0%,50%{opacity:1}51%,100%{opacity:.22}}
+
+  /* the physical power button */
+  .pwr{
+    width:27px; height:27px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:linear-gradient(180deg,#232925,#151917);
+    border:1px solid #313a34;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 2px 3px rgba(0,0,0,.6);
+    color:#59665e;
+  }
+  .unit[data-state="ready"] .pwr{color:var(--accent); border-color:#2f5c47}
+  .unit[data-state="busy"]  .pwr{color:var(--amber); border-color:#5c4a2a}
+  .unit:hover .pwr{background:linear-gradient(180deg,#2b332d,#1a1f1c)}
+  .pwr svg{width:13px; height:13px; display:block}
+
+  .uname{min-width:0}
+  .rk-tools{display:none}
+  .cn-fold{display:none}
+  .uname b{display:block; font-size:var(--t5); font-weight:620; letter-spacing:-.005em; color:var(--fg)}
+  .uname span{
+    display:block; margin-top:3px; color:var(--faint);
+    font:var(--t6)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    /* was nowrap + ellipsis, which cut "built on Qwen2.5-7B-Instruct" down to
+       "built on Qwen2.5-7B-Ins..." on anything narrower than a wide desktop. That
+       attribution is a licence condition, not a nicety, and the same rule applies to
+       every other detail line: if it does not fit, it wraps. */
+    overflow-wrap:anywhere;
+  }
+
+  /* bus plate. This slot used to hold a painted-on vent grille: it read as a 1U face
+     and told you nothing, which is the one thing this page is not allowed to do. It now
+     carries the unit's actual bus from /api/status -- GPU for the surfaces that queue
+     behind the card, CPU for RavenCalc, "--" when the box is unreachable. */
+  .ubus{
+    align-self:center; justify-self:end; padding:4px 8px; border-radius:4px;
+    border:1px solid #262e29; background:#0d100e;
+    font:650 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace;
+    letter-spacing:.12em; color:var(--faint);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04), inset 0 -1px 2px rgba(0,0,0,.6);
+  }
+  .unit[data-state="offline"] .ubus{color:#3a443e}
+
+  .ustate{
+    display:flex; align-items:center; gap:9px; justify-self:end;
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif;
+    letter-spacing:.15em; text-transform:uppercase; white-space:nowrap;
+  }
+  .ustate .slot{
+    color:var(--faint); border:1px solid #262e29; border-radius:4px; padding:4px 7px;
+    font-family:ui-monospace,Menlo,Consolas,monospace; letter-spacing:.05em;
+  }
+  .unit[data-state="ready"]   .ustate .txt{color:var(--accent)}
+  .unit[data-state="busy"]    .ustate .txt{color:var(--amber)}
+  .unit[data-state="queued"]  .ustate .txt{color:#7fb8d8}
+  .unit[data-state="offline"] .ustate .txt{color:var(--faint)}
+
+  /* the scanner: a split LED sweeping the unit while it talks, like a real backplane */
+  .scan{position:absolute; left:0; right:0; bottom:0; height:2px; background:#151a17; overflow:hidden; opacity:0}
+  .unit[data-state="busy"] .scan{opacity:1}
+  .scan i{
+    position:absolute; top:0; bottom:0; width:22%;
+    background:linear-gradient(90deg,transparent,var(--amber),transparent);
+    animation:sweep 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes sweep{from{left:-22%}to{left:100%}}
+  .unit[data-state="queued"] .scan{opacity:.65}
+  .unit[data-state="queued"] .scan i{background:linear-gradient(90deg,transparent,#7fb8d8,transparent);
+    animation-duration:2.6s}
+  @media (prefers-reduced-motion:reduce){
+    .scan i{animation:none; left:0; width:100%; opacity:.5}
+    .led.blink{animation:none}
+  }
+
+  /* the chassis unit at the bottom: the card everything shares */
+  .chassis{
+    position:relative; z-index:3; margin:12px 26px 0; padding:15px 28px 3px;
+    border-top:1px solid #232925;
+    display:flex; gap:26px; flex-wrap:wrap; align-items:center;
+  }
+  .gauge{flex:1; min-width:190px}
+  .gauge label{
+    display:flex; justify-content:space-between; font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin-bottom:8px;
+  }
+  .gauge label b{color:var(--accent); font-variant-numeric:tabular-nums; letter-spacing:.04em}
+  .bar{height:7px; border-radius:4px; background:#0b0d0c; overflow:hidden; box-shadow:inset 0 0 3px rgba(0,0,0,.9)}
+  .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--accent-dim,#12a866),var(--accent));
+    box-shadow:0 0 8px rgba(46,224,138,.55); transition:width .5s ease}
+  .bar.warn i{background:linear-gradient(90deg,#b8792a,var(--amber)); box-shadow:0 0 8px rgba(255,171,61,.55)}
+
+  /* chassis identity. These are measured facts about the card, so they get the same
+     lit treatment as the gauge values rather than sitting flat in --faint. */
+  .chassis-id{flex:0 0 auto; min-width:0}
+  .cspec{
+    margin:0; font:var(--t6)/1.6 ui-monospace,Menlo,Consolas,monospace; color:var(--faint);
+  }
+  .cspec b{
+    font-weight:600; color:var(--accent); letter-spacing:.02em;
+    text-shadow:0 0 9px rgba(46,224,138,.35);
+  }
+  .cspec s{text-decoration:none; color:#2c352f; padding:0 2px}
+  .cspec span{color:var(--faint)}
+
+  /* ==================== control console ====================
+     Instrument modules. Each one declares where its number came from, because on this
+     site that is the difference that matters: a live sensor, a benchmark we ran, or
+     arithmetic. The badge is not decoration -- it is the claim being made. */
+
+  .console{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(178px,1fr)); gap:10px;
+    margin-top:22px;
+  }
+  .mod{
+    position:relative; background:linear-gradient(180deg,#141816,#101312);
+    border:1px solid #232b26; border-radius:10px; padding:13px 14px 12px;
+    overflow:hidden; min-width:0;
+  }
+  /* corner bracket detail -- reads as an instrument bezel rather than a card */
+  .mod::before,.mod::after{
+    content:""; position:absolute; width:9px; height:9px; pointer-events:none;
+    border-color:#2f3a34; border-style:solid;
+  }
+  .mod::before{top:6px; left:6px; border-width:1px 0 0 1px}
+  .mod::after{bottom:6px; right:6px; border-width:0 1px 1px 0}
+
+  .mod .tag{
+    display:flex; align-items:center; gap:6px; margin-bottom:9px;
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.15em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  .mod .tag s{width:5px; height:5px; border-radius:50%; background:#39443d;
+    text-decoration:none; display:block; flex:none}
+  /* live: a real sensor, read now */
+  .mod[data-src="live"]      .tag s{background:var(--accent); box-shadow:0 0 6px rgba(46,224,138,.9);
+    animation:pulse 2s ease-in-out infinite}
+  .mod[data-src="live"]      .tag{color:var(--accent)}
+  /* measured: a benchmark we ran on this machine */
+  .mod[data-src="measured"]  .tag s{background:var(--amber); box-shadow:0 0 5px rgba(255,171,61,.75)}
+  .mod[data-src="measured"]  .tag{color:var(--amber)}
+  /* projected: arithmetic from a measured or vendor figure -- never a result */
+  .mod[data-src="projected"] .tag s{background:transparent; border:1px solid #7fb8d8}
+  .mod[data-src="projected"] .tag{color:#7fb8d8}
+  @media (prefers-reduced-motion:reduce){ .mod[data-src="live"] .tag s{animation:none} }
+
+  .mod .val{
+    font:660 var(--t3)/1.05 ui-sans-serif,system-ui,sans-serif; letter-spacing:-.024em;
+    font-variant-numeric:tabular-nums; color:var(--fg);
+    overflow-wrap:anywhere;
+  }
+  .mod .val u{text-decoration:none; font-size:var(--t5); font-weight:500; color:var(--dim); margin-left:4px}
+  .mod .val.sm{font-size:var(--t4)}
+  .mod .sub{
+    margin-top:7px; color:var(--faint);
+    font:var(--t6)/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    /* These used to be nowrap + ellipsis, which quietly ate the end of half of them --
+       "~84% of 896.1 p...", "pinned . 88% of...", "7B Q4_K_M . mea...". Truncating the
+       provenance of a number is the same failure as not printing it. They wrap now, and
+       the grid stretches the modules to a common height so the rows still line up. */
+    overflow-wrap:anywhere;
+  }
+  .mod[data-src="live"] .val{color:var(--accent)}
+
+  /* a thin sparkline/meter under a live module */
+  .mod .meter{margin-top:9px; height:3px; border-radius:2px; background:#0a0c0b; overflow:hidden}
+  .mod .meter i{display:block; height:100%; background:var(--accent);
+    box-shadow:0 0 6px rgba(46,224,138,.6); transition:width .6s ease}
+  .mod .meter.warn i{background:var(--amber); box-shadow:0 0 6px rgba(255,171,61,.6)}
+
+  /* the console header strip */
+  .conhead{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:11px 15px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:10px; margin-top:26px;
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.15em;
+    text-transform:uppercase; color:var(--faint);
+  }
+  .conhead .key{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:5px 10px; border-radius:999px;
+    border:1px solid rgba(var(--k),.38); background:rgba(var(--k),.11);
+    color:rgb(var(--k));
+  }
+  .conhead .key s{
+    width:5px; height:5px; border-radius:50%; text-decoration:none; display:block;
+    background:rgb(var(--k));
+  }
+  .conhead .key.live{--k:46,224,138}
+  .conhead .key.meas{--k:255,171,61}
+  .conhead .key.proj{--k:127,184,216}
+  /* projected is arithmetic rather than a reading, so its dot stays hollow -- the one
+     difference between the three that carries meaning */
+  .conhead .key.proj s{background:transparent; border:1px solid rgb(var(--k))}
+  .conhead .sp{margin-left:auto; text-transform:none; letter-spacing:.03em;
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:500}
+
+  /* ---- collapsible detail: nothing is deleted, only folded ---- */
+  details.fold{
+    border:1px solid var(--line); border-radius:12px; background:var(--panel);
+    margin-top:10px; overflow:hidden;
+  }
+  details.fold > summary{
+    list-style:none; cursor:pointer; padding:15px 18px;
+    display:flex; align-items:center; gap:12px;
+    font-size:var(--t5); font-weight:620; color:var(--fg);
+  }
+  details.fold > summary::-webkit-details-marker{display:none}
+  details.fold > summary::after{
+    content:"+"; margin-left:auto; color:var(--faint);
+    font:400 var(--t4)/1 ui-monospace,Menlo,monospace;
+  }
+  details.fold[open] > summary::after{content:"\2212"}
+  details.fold > summary:hover{background:var(--panel2)}
+  details.fold > summary img{width:20px; height:20px}
+  details.fold > summary span{
+    color:var(--faint); font-weight:450; font-size:var(--t5);
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+  }
+  details.fold .foldbody{padding:2px 18px 20px; border-top:1px solid var(--line)}
+  details.fold .foldbody > .tw:first-child,
+  details.fold .foldbody > .grid:first-child{margin-top:18px}
+
+  /* RavenCalc's contribution, shown above the model's answer.
+     Visually distinct from a chat turn on purpose: this is a computed result with a
+     verification attached, not something a language model said. */
+  .assist{
+    border:1px solid rgba(46,224,138,.32); border-left:3px solid var(--accent);
+    background:rgba(46,224,138,.05); border-radius:0 10px 10px 0;
+    padding:13px 16px; margin:0 0 16px;
+  }
+  .assist .who{
+    font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--accent); margin-bottom:10px;
+  }
+  .assist .rows{
+    display:grid; gap:5px;
+    font:var(--t6)/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  .assist .k{display:inline-block; min-width:42px; color:var(--faint)}
+  .assist .v{color:var(--fg)}
+  .assist .rows div:nth-child(2) .v{color:var(--accent); font-weight:600}
+  .assist .bad{color:var(--amber)}
+
+  /* ==================== inference stack ====================
+     Three layers, mirroring the reference architecture. Colour carries the claim: green is
+     running here, amber is measured (including measured-and-rejected), grey is genuinely
+     not applicable on one node, and outlined is a real gap we are owning. */
+
+  .stack{margin-top:30px; display:flex; flex-direction:column; gap:11px}
+  .layer{
+    background:linear-gradient(180deg,#141816,#101312);
+    border:1px solid #232b26; border-radius:12px; padding:15px 17px;
+  }
+  .lhead{
+    display:flex; align-items:baseline; gap:11px; flex-wrap:wrap; margin-bottom:14px;
+    padding-bottom:11px; border-bottom:1px solid var(--line);
+  }
+  .lhead img{align-self:center}
+  .lhead b{font-size:var(--t5); font-weight:650; color:var(--fg); letter-spacing:-.005em}
+  .lhead span{color:var(--faint); font-size:var(--t5)}
+  .lgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:9px}
+
+  .scell{
+    border:1px solid #262e29; border-radius:8px; padding:11px 13px;
+    background:#12100f00; position:relative; overflow:hidden; min-width:0;
+  }
+  .scell::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:2px; background:#2f3a34;
+  }
+  .scell[data-s="impl"]::before{background:var(--accent); box-shadow:0 0 8px rgba(46,224,138,.5)}
+  .scell[data-s="measured"]::before{background:var(--amber); box-shadow:0 0 8px rgba(255,171,61,.45)}
+  .scell[data-s="absent"]::before{background:repeating-linear-gradient(180deg,#7fb8d8 0 4px,transparent 4px 8px)}
+  .scell[data-s="na"]{opacity:.5}
+  .scell b{display:block; font-size:var(--t6); font-weight:620; color:var(--fg)}
+  .scell span{
+    display:block; margin-top:3px; color:var(--accent);
+    font:var(--t6)/1.4 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  .scell[data-s="measured"] span{color:var(--amber)}
+  .scell[data-s="na"] span{color:var(--faint)}
+  .scell small{
+    display:block; margin-top:7px; color:var(--faint); font-size:var(--t6); line-height:1.5;
+  }
+
+  .badge{
+    display:inline-block; font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif;
+    letter-spacing:.11em; text-transform:uppercase; padding:4px 8px; border-radius:4px;
+    white-space:nowrap; border:1px solid transparent;
+  }
+  .badge.ok{background:rgba(46,224,138,.14); color:var(--accent); border-color:rgba(46,224,138,.35)}
+  .badge.meas{background:rgba(255,171,61,.13); color:var(--amber); border-color:rgba(255,171,61,.35)}
+  .badge.na{background:transparent; color:var(--faint); border-color:#2b332e}
+  .badge.absent{background:transparent; color:#7fb8d8; border-color:rgba(127,184,216,.45);
+    border-style:dashed}
+
+  /* ---------- fold stack ----------
+     build_console.py emits each <details class="fold"> inside its own <section>,
+     and `section{padding:70px 0}` then wraps every collapsed 40px bar in a 180px
+     band -- six of them cost roughly a full screen of empty scrolling, which is
+     the opposite of the single-window control board this page is meant to be.
+     Collapse the chrome for sections whose only content is a fold, so they stack
+     as a tight list. Expanded folds still get breathing room via .foldbody. */
+  section:has(> .wrap > details.fold){padding:0; border-top:none}
+  section:has(> .wrap > details.fold) > .wrap{padding-top:0; padding-bottom:0}
+  section:has(> .wrap > details.fold) + section:not(:has(> .wrap > details.fold)){
+    border-top:1px solid var(--line); margin-top:34px;
+  }
+  details.fold{margin:0 0 8px}
+  details.fold[open]{margin-bottom:18px}
+  /* First fold in the run needs the separator the sections used to provide. */
+  section:not(:has(> .wrap > details.fold)) + section:has(> .wrap > details.fold){
+    padding-top:34px; border-top:1px solid var(--line);
+  }
+
+/* ==================== rack on a phone ====================
+   .unit is a five-column grid (leds · power · name · bus · state). Below ~620px those
+   columns cannot all fit, and the 1fr name column was being squeezed until the bus
+   plate and the state text collided -- reported on a real phone, reproduced at 390px.
+   Reflow to two rows: identity on top, instruments beneath. */
+@media (max-width:620px){
+  .unit{
+    grid-template-columns:auto auto 1fr;
+    grid-template-areas:"leds pwr name" "state state state";
+    gap:10px 12px; padding:12px 13px;
+  }
+  .unit .leds{grid-area:leds}
+  .unit .pwr{grid-area:pwr}
+  .unit .uname{grid-area:name}
+  .unit .ustate{grid-area:state; justify-self:start; gap:8px}
+  /* the bus is already carried by the third LED (blue = cpu), so on a phone the
+     plate is redundant rather than informative. */
+  .unit .ubus{display:none}
+  .chassis{margin:12px 0 0; padding:14px 2px 3px; gap:16px}
+  .chassis-id{flex:1 1 100%}
+}
+
+/* ==================== top-of-page density ====================
+   The hero, the rack and the control board are the page's opening argument, and they
+   were costing 2,348px to clear on a 1,080px screen -- the control board sat two
+   screens down, which is a strange thing to do to a section titled "everything this
+   machine is, on one screen".
+
+   Everything here is spacing and type scale. No content is removed and nothing is
+   folded away: the rule on this site is that layout changes must not drop data. The
+   lower sections keep the original generous rhythm, because they are reference
+   material that benefits from air; only the opening is dense. */
+@media (min-width:900px){
+  .hero h1{font-size:clamp(var(--t3),3.4vw,var(--t1)); line-height:1.07; max-width:26ch}
+  .eyebrow{margin-bottom:11px}
+  /* a wider measure means fewer lines, which is the cheapest vertical saving there is */
+  .lede{margin-top:13.2px; font-size:var(--t4); line-height:1.55; max-width:92ch}
+  .actions{margin-top:18px}
+
+  #rack, #console{padding-top:24px; padding-bottom:24px}
+  #rack h2, #console h2, #order h2, #more h2{font-size:clamp(var(--t3),2.1vw,var(--t3))}
+  #rack .shead, #console .shead{margin-bottom:6px}
+  #rack > .wrap > .sub, #console > .wrap > .sub{
+    margin-top:9px; font-size:var(--t5); line-height:1.5; max-width:96ch;
+  }
+  #rack > .wrap > .tnote{margin-top:9px; font-size:var(--t5); line-height:1.5; max-width:96ch}
+
+  /* the rack: a 1U face does not need 13px of padding to read as 1U */
+  #rack .unit{padding:9px 15px; gap:13px}
+  #rack .units{gap:7px}
+  #rack .chassis{margin-top:8px; padding:11px 28px 2px}
+
+  /* the control board: narrower tiles fit more per row, so the grid loses rows */
+  #console .conhead{margin-top:14px}
+  #console .console{margin-top:13px; gap:8px;
+    grid-template-columns:repeat(auto-fit,minmax(152px,1fr))}
+  #console .mod{padding:10px 12px 9px}
+}
+
+/* ==================== nav menus and doc tabs ====================
+   The header used to carry four links to surfaces that the rack lists directly
+   underneath it, so the nav competed with the page's own argument. It now points only
+   at things that are not already on screen. */
+.navlink{
+  display:inline-flex; align-items:center; gap:6px; padding:8px 11px; border-radius:8px;
+  color:var(--dim); font-size:var(--t5); font-weight:520; text-decoration:none;
+  background:none; border:0; cursor:pointer; font-family:inherit; letter-spacing:-.005em;
+  transition:color .14s ease, background .14s ease;
+}
+.navlink:hover{color:var(--fg); background:rgba(242,246,243,.04)}
+
+/* ---------- documentation tabs ----------
+   Progressive enhancement: with no JavaScript every panel stays visible, so the page
+   is a plain long document rather than eight empty boxes. ui.js hides the inactive
+   ones only after it has taken over. */
+.tabs{
+  display:flex; gap:4px; flex-wrap:wrap; margin:26px 0 0;
+  border-bottom:1px solid var(--line); padding-bottom:0;
+}
+.tab{
+  appearance:none; background:none; border:0; border-bottom:2px solid transparent;
+  color:var(--faint); font:600 var(--t6)/1 ui-sans-serif,system-ui,sans-serif;
+  padding:11px 13px; cursor:pointer; white-space:nowrap; margin-bottom:-1px;
+}
+.tab:hover{color:var(--dim)}
+.tab.on{color:var(--accent); border-bottom-color:var(--accent)}
+.tabpanel > section{border-top:none; padding-top:30px}
+
+/* ==================== homepage: hero, band, order, link list ====================
+   The front page has one job now: convince a business owner that the thing they are
+   looking at could be theirs, and give them a way to ask for it. The rack below is the
+   proof; this is the argument around it. */
+
+/* ---- split hero: claim on the left, the explanation beside it ---- */
+.hero.split{padding:30px 0 34px}
+.split-in{display:grid; grid-template-columns:1.15fr .85fr; gap:48px; align-items:start}
+.hero.split h1{
+  font-size:clamp(var(--t3),4vw,var(--t1)); line-height:1.04; letter-spacing:-.025em; max-width:16ch;
+}
+.split-side p{margin:6px 0 0; color:var(--dim); font-size:var(--t4); line-height:1.62}
+.split-side .tiny{margin-top:12px; color:var(--faint); font-size:var(--t6); font-style:italic}
+.split-side .actions{margin-top:20px}
+@media (max-width:860px){
+  .split-in{grid-template-columns:1fr; gap:22px}
+  .hero.split h1{max-width:none}
+}
+
+/* ---- the masthead: pitch and hero side by side, renders in the gutters ----
+   The front page used to open with a hero, then a 930px-tall band restating the argument,
+   and only then the rack -- the machine reading its own sensors while you watch, which is
+   the entire point of the page and was starting ~1,300px down. The requirement is that the
+   pitch, the hero and the rack are all visible on a first look at 100% zoom, and the only
+   way to get there is to stop stacking full-width sections.
+
+   Four columns. The two outer ones are the gutters, which at any viewport above ~1280px
+   were empty: the readable centre column is 1120px inside a 1900px screen. A render sits in
+   each, so the images cost no vertical space at all instead of a full screen in a
+   four-across row. Two more do the same either side of the rack.
+
+   `h1` is first in the document and placed on the right by grid-area, rather than writing
+   an `h2` above the page's `h1` just to get the visual order. */
+.masthead{position:relative; overflow:hidden; padding:32px 0 26px}
+.masthead::before{
+  content:""; position:absolute; inset:-40% 32% auto -20%; height:640px;
+  background:radial-gradient(closest-side, rgba(46,224,138,.13), transparent 72%);
+  pointer-events:none;
+}
+.mh{
+  position:relative; display:grid; align-items:center; gap:30px 34px;
+  grid-template-columns:214px minmax(0,1fr) minmax(0,1fr) 214px;
+  grid-template-areas:"a1 pitch hero a2";
+  max-width:1580px; margin:0 auto; padding:0 28px;
+}
+.mh-hero{grid-area:hero}
+.mh-pitch{grid-area:pitch}
+.mh > .gart:nth-of-type(1){grid-area:a1}
+.mh > .gart:nth-of-type(2){grid-area:a2}
+
+.mh-hero h1{
+  margin:11px 0 0; font-weight:760; letter-spacing:-.032em; color:var(--fg);
+  font-size:clamp(var(--t2),3.1vw,var(--t1)); line-height:1.06;
+}
+.mh-hero h1 i{font-style:normal; color:var(--accent)}
+.mh-body{margin:15px 0 0; color:var(--dim); font-size:var(--t4); line-height:1.6; max-width:52ch}
+.mh-hero .tiny{margin:11px 0 0; color:var(--faint); font-size:var(--t6); font-style:italic}
+.mh-hero .actions{margin-top:20px}
+
+/* Matched to `.mh-hero h1` above -- same size ramp, weight, tracking and line-height, same
+   family. It was previously serif at one step down, on the argument that a quieter pitch
+   column stops two call-to-action pills reading as two competing offers. That argument was
+   about the buttons, not the headings, and the ghost button still carries it alone. At two
+   different sizes the two lines read as headline-and-subhead rather than as the pair they
+   are, which is the thing being fixed. Keep the two blocks in step: if the hero ramp
+   changes, this changes with it. */
+.mh-pitch h2{
+  margin:0; font-weight:760; color:var(--fg);
+  font-size:clamp(var(--t2),3.1vw,var(--t1)); letter-spacing:-.032em; line-height:1.06;
+}
+.mh-lede{margin:11px 0 0; color:var(--dim); font-size:var(--t5); line-height:1.62; max-width:48ch}
+.mh-lede b{color:var(--accent); font-weight:600}
+.mh-pitch .cta{margin-top:15px}
+.mh-foot{margin:12px 0 0; color:var(--faint); font-size:var(--t6); line-height:1.55; max-width:46ch}
+.mh-foot b{color:var(--dim); font-weight:600}
+
+/* ---- the creed: the company's own lines, set as claims rather than as data ----
+   Deliberately NOT styled like the measured figures elsewhere on the page. Those are
+   monospace, tabular and captioned with their provenance; these are italic, quoted and
+   attributed to nobody, because a slogan wearing the costume of a measurement is the one
+   dishonest thing this design could do. Same reason the quote gets a rule and a hanging
+   mark: it reads as editorial voice on sight, before the words are parsed.
+   No ellipsis rules here, and none anywhere -- long lines wrap. */
+.mh-creed{
+  margin:10px 0 0; max-width:34ch;
+  color:var(--dim); font-size:var(--t5); line-height:1.5; font-style:italic;
+}
+.mh-creed i{color:var(--accent); font-style:italic; font-weight:600}
+.mh-creed-q{
+  margin:18px 0 0; padding:0 0 0 15px; max-width:44ch;
+  border-left:2px solid var(--accent);
+}
+.mh-creed-q p{margin:0; color:var(--dim); font-size:var(--t5); line-height:1.6; font-style:italic}
+.mh-creed-q .q-kick{margin-top:9px; font-style:normal; color:var(--faint); line-height:1.5}
+.mh-creed-q .q-kick b{color:var(--accent); font-weight:600}
+
+/* ---- a render in a page gutter ----
+   Every one links to its own full-size PNG. That is load-bearing rather than a nicety: the
+   watermark strip printed into each file names the model, the quantisation, 768x768, the
+   step count, the seed and the seconds it took on this card. That strip is now two rows of
+   20px rather than one of 12px, but at gutter width it is still only a few pixels tall --
+   a burned-in caption cannot win against a 3.5x downscale. So the same facts are also
+   printed as text in .gprov below, and the link to the full-size file stays, with the
+   affordance spelled out on hover rather than left to a cursor change. */
+.gart{
+  /* Capped, and centred in whatever column it lands in. Without the cap the two renders
+     below the 1300px breakpoint each take a full 1fr -- 520px measured at a 1100px
+     viewport, which is larger than they ever were in the gutter they were sized for. */
+  display:block; width:100%; max-width:268px; margin-inline:auto;
+  text-decoration:none; cursor:zoom-in;
+  transform:rotate(var(--rot,0deg)); transform-origin:center;
+  transition:transform .2s ease;
+}
+.gart:hover{transform:rotate(0deg)}
+.gart:focus-visible{outline:2px solid var(--accent); outline-offset:5px}
+.gwrap{display:block; position:relative; border-radius:9px; overflow:hidden;
+  border:1px solid rgba(46,224,138,.16); box-shadow:0 12px 34px rgba(0,0,0,.66)}
+.gwrap img{display:block; width:100%; height:auto}
+.gzoom{
+  position:absolute; inset:auto 0 0 0; padding:9px 10px;
+  background:linear-gradient(0deg, rgba(6,9,7,.94), rgba(6,9,7,0));
+  color:var(--accent); text-align:center; letter-spacing:.02em;
+  font:600 var(--t7)/1.3 ui-monospace,Menlo,Consolas,monospace;
+  opacity:0; transition:opacity .18s ease;
+}
+.gart:hover .gzoom,.gart:focus-visible .gzoom{opacity:1}
+/* The watermark strip, repeated as text. The strip burned into the PNG is the copy that
+   travels with the file; this is the copy a visitor can actually read, because at 268px
+   wide the strip is a few pixels tall however large it is drawn. Mono, because it is a
+   reading off a machine and the rest of the site sets measurements that way.
+   It wraps -- no ellipsis anywhere on this site, and this line carries the model
+   attribution that Apache-2.0 requires be kept. */
+.gprov{
+  display:block; margin-top:9px; text-align:center; color:var(--dim);
+  font:400 var(--t7)/1.45 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.005em; overflow-wrap:break-word;
+}
+/* Garrett, 2026-08-17: "'What if your data never left the building' does not have much
+   contrast to the background."
+
+   He is right, and the cause is not the ratio. Measured, this line was 9.09:1 against
+   `--bg` -- comfortably past AA. What was wrong is RELATIVE prominence: it is one of the two
+   rhetorical hooks the masthead is built around, and it was set two shades below the `--fg`
+   headline 40px above it, so the eye filed it as a caption belonging to the picture rather
+   than as a line of the argument. `--fg` (17.51:1) is what that is for.
+
+   These two rules also held the only raw hexes in the file (#a3b8ab on .gq, #7d8d84 on
+   .gprov) -- untokenised colour is the same maintenance problem as untokenised type, and
+   #7d8d84 measured 5.47:1 at 10.5px mono, the weakest real text on the site. */
+.gq{
+  display:block; margin-top:10px; text-align:center; color:var(--fg);
+  font:400 clamp(var(--t6),1.02vw,var(--t4))/1.34 ui-serif,Georgia,"Times New Roman",serif;
+  letter-spacing:-.01em;
+}
+
+/* ---- the rack, with a render either side ---- */
+.rackrow{
+  display:grid; align-items:center; gap:38px;
+  grid-template-columns:236px minmax(0,1fr) 236px;
+  max-width:1580px; margin:18px auto 0; padding:0 28px;
+}
+
+/* Below this the gutters are gone -- the centre column needs the width more than the
+   renders do -- so both pairs drop under their section as a two-across row rather than
+   being squeezed to postage stamps. */
+@media (max-width:1300px){
+  .mh{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"hero pitch" "a1 a2";
+    gap:34px; max-width:var(--max);
+  }
+  .rackrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr); max-width:var(--max); gap:26px}
+  .rackrow .rack{grid-column:1 / -1; order:-1; margin-bottom:8px}
+  /* Smaller once they are stacked under a section rather than beside it: here they cost
+     vertical space, and vertical space is the whole reason this layout exists. */
+  .gart{max-width:206px}
+}
+@media (max-width:820px){
+  .masthead{padding:30px 0 28px}
+  .mh{grid-template-columns:minmax(0,1fr); grid-template-areas:"hero" "pitch" "a1" "a2"; gap:28px}
+  .rackrow{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---- order: the ask, and what happens after it ---- */
+.order{display:grid; grid-template-columns:1.25fr .75fr; gap:46px; align-items:start}
+.steps{
+  list-style:none; counter-reset:s; margin:6px 0 0; padding:0;
+  border:1px solid var(--line); border-radius:12px; background:var(--panel2); overflow:hidden;
+}
+.steps li{
+  counter-increment:s; position:relative; padding:15px 17px 15px 50px;
+  border-bottom:1px solid var(--line);
+}
+.steps li:last-child{border-bottom:0}
+.steps li::before{
+  content:counter(s); position:absolute; left:16px; top:15px;
+  width:21px; height:21px; border-radius:50%; display:grid; place-items:center;
+  background:rgba(46,224,138,.11); color:var(--accent);
+  font:650 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace;
+}
+.steps b{display:block; color:var(--fg); font-size:var(--t5); font-weight:620}
+.steps span{display:block; margin-top:3px; color:var(--faint); font-size:var(--t5); line-height:1.5}
+@media (max-width:860px){ .order{grid-template-columns:1fr; gap:26px} }
+
+/* ---- the receipts: a card grid, not a link list ----
+   This section used to be a two-column list of bare links with an uppercase tag on the
+   right. It carried the same information but read as a footer, and it was the one part of
+   the page a visitor scrolled past -- everything above it is instrument panels and renders,
+   and then the argument's evidence arrived as a table of contents.
+
+   Each card is one claim plus what backs it. `.neg` marks the published negative result;
+   it is amber rather than green because it is deliberately not a win, and hiding it would
+   contradict the whole page. `.live-card` marks the one destination generated by the
+   running service rather than written by hand.
+
+   EVERY RULE IN THIS BLOCK IS SCOPED TO `.cards`, AND MUST STAY THAT WAY. It was written
+   as a bare `.card`, which is also the name of the general-purpose card defined near the
+   top of this file -- so this block, being later, won every `.card` on the site. Eleven of
+   them on documentation.html are outside any `.cards` grid and were silently getting the
+   receipts styling: display flex instead of block, 18px/17px/16px padding instead of 22px,
+   a gradient background instead of a flat panel, and a hover that lifts and turns green.
+   Height barely moved, which is why it went unnoticed.
+
+   That is the fourth time a bare, common class name has been defined twice in this
+   stylesheet -- after `.bar` (collapsed the site header to 7px), `.live` (a nav badge
+   restyling the control board legend) and `#console .sub` (a footnote rendered larger than
+   the sentence above it). The pattern is always the same: a component gets written with
+   the obvious short name, and the second definition eats the first in silence. Scope
+   component rules to their container. */
+.cards{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:30px;
+}
+.cards .card{
+  display:flex; flex-direction:column; gap:0;
+  padding:18px 17px 16px; border:1px solid var(--line); border-radius:14px;
+  background:linear-gradient(180deg, var(--panel2), var(--panel));
+  text-decoration:none; color:inherit;
+  transition:border-color .16s ease, transform .16s ease, background .16s ease;
+}
+.cards .card:hover{
+  border-color:rgba(46,224,138,.45); transform:translateY(-2px);
+  background:linear-gradient(180deg, #202823, var(--panel));
+}
+.cards .card:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.ctag{
+  font:650 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.15em; text-transform:uppercase; color:var(--accent);
+}
+.cards .card b{
+  display:block; margin-top:11px; color:var(--fg);
+  font-size:var(--t4); font-weight:620; line-height:1.35; letter-spacing:-.012em;
+}
+.cdesc{
+  display:block; margin-top:8px; color:var(--faint);
+  font-size:var(--t5); line-height:1.5;
+}
+/* pushed to the bottom so the arrow line sits flush across a row of uneven cards */
+.cards .card s{
+  margin-top:auto; padding-top:14px; text-decoration:none;
+  font-size:var(--t6); font-weight:600; color:var(--dim);
+}
+.cards .card:hover s{color:var(--accent)}
+
+/* the negative result: amber, because it is not a win and should not be dressed as one */
+.cards .card.neg .ctag{color:var(--amber)}
+.cards .card.neg{border-color:rgba(255,171,61,.26)}
+.cards .card.neg:hover{border-color:rgba(255,171,61,.5)}
+.cards .card.neg:hover s{color:var(--amber)}
+
+/* the one card whose destination is generated by the running service */
+.live-card .ctag::after{
+  content:""; display:inline-block; margin-left:7px; vertical-align:middle;
+  width:6px; height:6px; border-radius:50%; background:var(--accent);
+  box-shadow:0 0 0 3px rgba(46,224,138,.16);
+}
+
+@media (max-width:1040px){ .cards{grid-template-columns:repeat(2,1fr)} }
+@media (max-width:560px){ .cards{grid-template-columns:1fr} }
+
+/* Control board module: three lines, in descending order of who needs them.
+     .val    the number
+     .plain  what it means, in ordinary English -- the line most visitors read
+     .sub    the engineering provenance, kept for the people who want it
+
+   The sizes encode that order (13px plain over 11.5px mono detail). They were briefly
+   inverted: the density pass styled "#console .sub", which also matches every module's
+   detail line and, being one id plus one class, outranked ".mod .sub" -- so the mono
+   footnote rendered at 15px, larger than the sentence above it. That rule is scoped to
+   the section intro now. */
+.mod{display:flex; flex-direction:column}
+.mod .plain{
+  margin-top:7px; color:var(--dim); font-size:var(--t6); line-height:1.45;
+  letter-spacing:-.002em;
+}
+.mod .sub{
+  margin-top:auto; padding-top:7px; font-size:var(--t6); color:var(--faint);
+}
+/* modules stretch to a common row height so a wrapped detail line does not stagger
+   the grid */
+.console{align-items:stretch}
+
+/* ---- control board footer ----
+   This was a flat grey paragraph restating the legend in prose, sitting under a board
+   made of instrument modules and matching none of it. It now bookends the board: the
+   same bordered strip as the header at the top, with each category named in its own
+   colour so the words connect to the chips above rather than to a footnote. */
+.confoot{
+  margin-top:13px; border:1px solid var(--line); border-radius:10px;
+  background:var(--panel2); overflow:hidden;
+}
+.cf-keys{display:grid; grid-template-columns:repeat(3,1fr); gap:0}
+.cf-keys p{
+  margin:0; padding:12px 13.2px; color:var(--faint); font-size:var(--t5); line-height:1.5;
+  border-right:1px solid var(--line);
+}
+.cf-keys p:last-child{border-right:0}
+.cf-keys b{
+  display:block; margin-bottom:5px; font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif;
+  letter-spacing:.15em; text-transform:uppercase;
+}
+.k-live{color:var(--accent)}
+.k-meas{color:var(--amber)}
+.k-proj{color:#7fb8d8}
+.cf-rule{
+  margin:0; padding:11px 15px; border-top:1px solid var(--line);
+  background:rgba(46,224,138,.045); color:var(--dim);
+  font-size:var(--t5); line-height:1.5; text-align:center; letter-spacing:.01em;
+}
+@media (max-width:760px){
+  .cf-keys{grid-template-columns:1fr}
+  .cf-keys p{border-right:0; border-bottom:1px solid var(--line)}
+  .cf-keys p:last-child{border-bottom:0}
+}
+
+/* ---- .sky: the constellation, on /build.html ----
+   Nineteen renders scattered around four questions with a thin line drawn from each
+   question to every render that hangs off it, so the block reads as a network of
+   objections rather than as decoration. Positions come from tools/build_sky.py.
+
+   It lived on the front page first and did not belong there: the gutters beside a
+   readable centre column are too narrow to hold it, and below 1280px it collapsed into a
+   vertical stack of images down the left edge. /build.html is a short page with real
+   space, and the four objections are exactly the ones someone reading that page has.
+
+   Its own namespace, deliberately. `.bar`, `.live` and `.sub` have each been redefined
+   twice in this stylesheet and each time the second definition silently ate the first;
+   the homepage band and this share nothing but the word "art", so nothing else is shared.
+
+   The lines are one SVG in a 0-100 viewBox with preserveAspectRatio="none", so the
+   constellation stretches with the block instead of being letterboxed; vector-effect
+   keeps the stroke hairline rather than smearing it when the box is wider than tall. */
+.sky{
+  position:relative; overflow:hidden; background:#070908;
+  border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  padding:96px 20px; margin:0; min-height:640px;
+}
+.sky::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(58% 46% at 50% 46%, rgba(46,224,138,.06), transparent 72%);
+}
+.sky-lines{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0}
+.sky-lines line{stroke:rgba(143,163,152,.22); stroke-width:1; vector-effect:non-scaling-stroke}
+
+/* pointer-events:none on the layer so it does not sit on top of the centre column and
+   swallow clicks -- and pointer-events:auto back on each render, because otherwise the
+   whole subtree is disabled. That is exactly the bug that kept the hover captions below
+   from ever appearing on the front page: they were written, styled, and unreachable. */
+.sky-art{position:absolute; inset:0; pointer-events:none; z-index:1}
+.sky .art{
+  position:absolute; margin:0; transform-origin:center;
+  translate:-50% -50%;            /* the generator's coordinates are centres, so the line
+                                     endpoints land on the middle of each render */
+  opacity:.62; transition:opacity .25s ease;
+  pointer-events:auto; cursor:zoom-in; text-decoration:none;
+}
+.sky .art:hover{opacity:1}
+.sky .art:focus-visible{outline:2px solid var(--accent); outline-offset:3px; opacity:1}
+.sky .art img{
+  display:block; width:100%; height:auto; border-radius:4px;
+  border:1px solid rgba(46,224,138,.13);
+  box-shadow:0 8px 22px rgba(0,0,0,.6);
+}
+
+/* the questions sit inside the constellation, each one the hub its renders hang off */
+.sky .q{
+  position:absolute; margin:0; translate:-50% -50%; z-index:2;
+  color:#93a79b;
+  /* No max-width: the line breaks are authored with <br> in build_sky.py. Constraining
+     the width as well made every question wrap twice -- "What if your data / never /
+     left the building?" -- which is three ragged lines where two were intended. */
+  white-space:nowrap;
+  font:400 clamp(var(--t5),1.15vw,var(--t4))/1.34 ui-serif,Georgia,"Times New Roman",serif;
+  letter-spacing:-.01em; pointer-events:none;
+}
+
+.sky-mid{position:relative; max-width:560px; margin:0 auto; text-align:center; z-index:3}
+.sky-mid h2{
+  margin:0; font:600 clamp(var(--t3),2.9vw,var(--t2))/1.22 ui-serif,Georgia,"Times New Roman",serif;
+  letter-spacing:-.015em; color:var(--fg);
+}
+.sky-lede{margin:15.8px 0 0; color:var(--dim); font-size:var(--t4); line-height:1.66}
+.sky-lede b{color:var(--accent); font-weight:600}
+.sky-foot{margin:22.9px auto 0; max-width:56ch; color:var(--faint); font-size:var(--t5); line-height:1.6}
+
+/* The prompt behind each render, on hover. Provenance is the whole reason these images
+   are ours and not stock, but at 38-59px the prompt cannot be printed underneath without
+   becoming noise. It appears on hover, lives in title= for pointer and screen-reader
+   users regardless, and clicking opens the full render with the prompt beside it. */
+.sky .art figcaption{
+  position:absolute; left:50%; top:calc(100% + 9px); translate:-50% 0;
+  width:max(220px, 100%); max-width:260px; z-index:5;
+  background:rgba(8,11,9,.97); border:1px solid rgba(46,224,138,.24); border-radius:7px;
+  padding:9px 11px; opacity:0; visibility:hidden; transition:opacity .18s ease;
+  box-shadow:0 12px 30px rgba(0,0,0,.7);
+  rotate:var(--unrot,0deg);   /* the render is rotated; un-rotate so the caption reads */
+}
+.sky .art:hover figcaption{opacity:1; visibility:visible}
+.sky .art figcaption q{
+  display:block; quotes:'\201C' '\201D'; color:var(--dim); font-size:var(--t6); line-height:1.45;
+}
+.sky .art figcaption span{
+  display:block; margin-top:6px; color:var(--faint);
+  font:var(--t7)/1.4 ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* Below this the gutters cannot hold a constellation beside a readable centre column, so
+   the art and the questions step aside rather than shrinking into confetti -- and this
+   time they genuinely step aside instead of stacking. */
+@media (max-width:1280px){
+  .sky{padding:56px 18px; min-height:0}
+  .sky-art,.sky .q,.sky-lines{display:none}
+}
+
+
+/* ---- lightbox: the watermark, legible ----
+   Every render carries a watermark naming the model, the quantisation, the resolution, the
+   step count, the seed and the wall-clock it took on this card. That watermark is the claim
+   the band is making -- drawn here, on the machine you are looking at -- and at 38-59px it
+   is unreadable, so the claim was unverifiable by the people most likely to check it. */
+.lightbox{
+  position:fixed; inset:0; z-index:100; display:none;
+  align-items:center; justify-content:center; flex-direction:column; gap:16px;
+  padding:28px; background:rgba(6,8,7,.93); backdrop-filter:blur(6px);
+}
+.lightbox.on{display:flex}
+.lb-fig{
+  margin:0; display:flex; flex-direction:column; align-items:center; gap:14px;
+  max-width:min(768px, 92vw);
+}
+.lb-fig img{
+  max-width:100%; max-height:72vh; width:auto; height:auto; border-radius:8px;
+  border:1px solid rgba(46,224,138,.22); box-shadow:0 24px 70px rgba(0,0,0,.8);
+}
+.lb-fig figcaption{text-align:center; max-width:62ch}
+.lb-prompt{
+  display:block; quotes:'\201C' '\201D'; color:var(--dim);
+  font-size:var(--t5); line-height:1.5;
+}
+.lb-meta{
+  display:block; margin-top:9px; color:var(--faint);
+  font:var(--t6)/1.5 ui-monospace,Menlo,Consolas,monospace;
+}
+.lb-close{
+  position:absolute; top:18px; right:22px; width:38px; height:38px; border-radius:50%;
+  display:grid; place-items:center; cursor:pointer;
+  background:var(--panel2); border:1px solid var(--line); color:var(--dim);
+  font-size:var(--t3); line-height:1;
+}
+.lb-close:hover{color:var(--fg); border-color:var(--accent)}
+.lb-close:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* ---- SyMoNeuRaL Miner stack controller -------------------------------------
+   Every name here is `mn-` prefixed and was grepped against both stylesheets before
+   being used: zero prior definitions. That check is not ceremony -- `.bar`, `.live`,
+   `#console .sub` and `.card` have each been defined twice in this file, and every
+   time the second definition silently ate the first. */
+.mn-steps{
+  display:flex; gap:8px; list-style:none; margin:0 0 20px; padding:0;
+  font:600 var(--t6)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.06em;
+  text-transform:uppercase; color:var(--faint);
+}
+.mn-steps li{display:flex; align-items:center; gap:7px; padding:7px 12px;
+  border:1px solid var(--line); border-radius:999px; transition:color .16s, border-color .16s}
+.mn-steps li b{
+  display:inline-flex; align-items:center; justify-content:center; width:17px; height:17px;
+  border-radius:50%; background:var(--panel2); color:var(--faint); font-size:var(--t7);
+}
+.mn-steps li.on{color:var(--accent); border-color:rgba(46,224,138,.42)}
+.mn-steps li.on b{background:var(--accent); color:#06120c}
+
+.mn-pane{display:none}
+.mn-pane.on{display:block}
+.mn-q{margin:0 0 12.3px; color:var(--fg); font-size:var(--t4); font-weight:600}
+
+.mn-choices{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+@media (max-width:620px){ .mn-choices{grid-template-columns:1fr} }
+.mn-choice{
+  display:flex; flex-direction:column; gap:7px; text-align:left; cursor:pointer;
+  padding:16px 16px 15px; border:1px solid var(--line); border-radius:12px;
+  background:linear-gradient(180deg,var(--panel2),var(--panel)); color:inherit;
+  font:inherit; transition:border-color .16s ease, transform .16s ease;
+}
+.mn-choice:hover{border-color:rgba(46,224,138,.45); transform:translateY(-2px)}
+.mn-choice:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.mn-choice b{color:var(--fg); font-size:var(--t5); font-weight:640}
+.mn-choice span{color:var(--dim); font-size:var(--t6); line-height:1.55}
+
+.mn-models{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+@media (max-width:620px){ .mn-models{grid-template-columns:1fr} }
+.mn-model{
+  display:grid; grid-template-columns:auto 1fr; gap:3px 9px; align-items:center;
+  text-align:left; cursor:pointer; padding:12px 12.3px; font:inherit; color:inherit;
+  border:1px solid var(--line); border-radius:10px; background:var(--panel);
+  transition:border-color .16s ease;
+}
+.mn-model b{color:var(--fg); font-size:var(--t5); font-weight:640}
+/* The note wraps rather than truncating. It carries the reason a model is unavailable,
+   which is the whole point of showing it -- an ellipsis here would be data loss. */
+.mn-model span{
+  grid-column:2; color:var(--faint); font-size:var(--t6); line-height:1.5;
+  overflow-wrap:break-word;
+}
+.mn-model:not(:disabled):hover{border-color:rgba(46,224,138,.45)}
+.mn-model:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.mn-model.sel{border-color:var(--accent)}
+.mn-model:disabled{cursor:not-allowed; opacity:.55}
+
+/* Not decorative: green means the firmware is here AND has been booted, amber means it is
+   here and does not boot, grey means we do not have it. Three real states. */
+.mn-dot{
+  display:inline-block; width:8px; height:8px; border-radius:50%; grid-row:1; grid-column:1;
+  background:#4b5751;
+}
+.mn-dot.ok{background:var(--accent); box-shadow:0 0 0 3px rgba(46,224,138,.16)}
+.mn-dot.part{background:var(--amber); box-shadow:0 0 0 3px rgba(255,171,61,.16)}
+.mn-legend{
+  margin:16px 0 0; color:var(--faint);
+  font:var(--t6)/1.7 ui-monospace,Menlo,Consolas,monospace;
+}
+.mn-legend .mn-dot{margin:0 5px 0 14px; vertical-align:middle}
+.mn-legend .mn-dot:first-child{margin-left:0}
+
+.mn-back{
+  margin-top:18px; padding:0; border:0; background:none; cursor:pointer;
+  color:var(--dim); font:var(--t6)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.mn-back:hover{color:var(--accent)}
+.mn-note{
+  margin:18px 0 0; padding:12px 14px; border-radius:9px;
+  border:1px solid var(--line); background:var(--panel2);
+  color:var(--dim); font:var(--t5)/1.65 ui-monospace,Menlo,Consolas,monospace;
+  overflow-wrap:break-word;
+}
+.mn-note:empty{display:none}
+
+/* ---- SyMoNeuRaL Miner GPU (Ravencoin) --------------------------------------
+   `mg-` prefixed, and grepped against both stylesheets before use: zero prior definitions,
+   and no collision with `.mn-` above or with the shared GPU panel's `.gbar`/`.gpu-*`. That
+   check is why this block exists as its own namespace rather than extending `.mn-` -- these
+   are two different units on one page and a shared rule would couple them.
+   No `text-overflow` anywhere in here on purpose: every value below is a reading or the
+   reason there is no reading, and truncating either is data loss. */
+.mg-col{display:grid; gap:22px; align-content:start}
+/* Both cards size to their content. `.stage`'s 340px floor is right for a chat transcript
+   and wrong twice over on a page carrying two stages. */
+.mg-col .stage{min-height:0}
+
+.mg-lede{margin:0 0 16px; color:var(--dim); font-size:var(--t5); line-height:1.65}
+.mg-lede code, .mg-warn code, .mg-facts code{
+  font:var(--t6)/1.4 ui-monospace,Menlo,Consolas,monospace; color:var(--fg);
+}
+
+.mg-facts{
+  display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:0;
+  padding:14px 16px; border:1px solid var(--line); border-radius:10px;
+  background:var(--panel2);
+}
+.mg-facts dt{
+  color:var(--faint); font:600 var(--t6)/1.5 ui-sans-serif,system-ui,sans-serif;
+  letter-spacing:.04em;
+}
+/* Wraps rather than truncating, and tabular figures so a hashrate does not jitter as it
+   updates in place. */
+.mg-facts dd{
+  margin:0; color:var(--fg); font:var(--t6)/1.5 ui-monospace,Menlo,Consolas,monospace;
+  overflow-wrap:break-word; font-variant-numeric:tabular-nums;
+}
+@media (max-width:520px){
+  .mg-facts{grid-template-columns:1fr; gap:2px 0}
+  .mg-facts dd{margin-bottom:8px}
+}
+.mg-telhead{
+  margin:16px 0 7px; color:var(--faint);
+  font:650 var(--t7)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.13em;
+  text-transform:uppercase;
+}
+.mg-tel dd{color:var(--dim)}
+
+.mg-warn{
+  margin:16px 0 0; padding:13px 15px; border-radius:10px;
+  border:1px solid rgba(255,171,61,.34); background:rgba(255,171,61,.07);
+  color:var(--dim); font-size:var(--t6); line-height:1.65;
+}
+.mg-warn b{color:var(--fg)}
+
+.mg-ops{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:18px 0 0}
+.mg-ops label{
+  color:var(--faint); font:600 var(--t6)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.mg-ops input{
+  flex:1 1 190px; min-width:0; padding:9px 12px; border-radius:9px;
+  border:1px solid var(--line); background:var(--panel); color:var(--fg);
+  font:var(--t6)/1.3 ui-monospace,Menlo,Consolas,monospace;
+}
+.mg-ops input:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+.mg-btn{
+  padding:9px 15px; border-radius:9px; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel2); color:var(--fg);
+  font:600 var(--t6)/1.3 ui-sans-serif,system-ui,sans-serif;
+  transition:border-color .16s ease, color .16s ease;
+}
+.mg-btn:hover{border-color:rgba(46,224,138,.45)}
+.mg-btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.mg-btn.ghost{color:var(--dim)}
+/* The armed state of Start. Amber because the second click takes the card off every other
+   surface; it is a real consequence, not a decoration. */
+.mg-btn.warn{border-color:var(--amber); color:var(--amber)}
+
+/* ---- SyMoNeuRaL Streamer ------------------------------------------------------
+   `tn-` prefixed, all grepped against both stylesheets first: zero prior definitions.
+   These were missing entirely when the page shipped, so the form rendered as raw
+   unstyled HTML -- inputs and buttons on one run-together line. */
+.tn-tabs{display:flex; gap:8px; margin:0 0 16px}
+.tn-tab{
+  padding:8px 12.3px; cursor:pointer; font:600 var(--t5)/1 ui-sans-serif,system-ui,sans-serif; color:var(--dim);
+  background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+  transition:color .14s ease, border-color .14s ease;
+}
+.tn-tab:hover{color:var(--fg)}
+.tn-tab.on{color:var(--accent); border-color:rgba(46,224,138,.45); background:var(--panel)}
+.tn-tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+.tn-load{display:block}
+.tn-fields{display:grid; gap:10px; margin-bottom:16px}
+.tn-fields label{
+  display:block; margin-bottom:-4px; color:var(--faint);
+  font:600 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.07em;
+  text-transform:uppercase;
+}
+.tn-fields input{
+  width:100%; padding:11px 13px; background:var(--bg); color:var(--fg);
+  border:1px solid var(--line); border-radius:9px;
+  font:var(--t5)/1.4 ui-monospace,Menlo,Consolas,monospace;
+}
+.tn-fields input:focus{outline:none; border-color:rgba(46,224,138,.5)}
+.tn-fields[hidden]{display:none}
+
+.tn-note{
+  margin:14.1px 0 0; color:var(--dim); font-size:var(--t6); line-height:1.6;
+  overflow-wrap:break-word;
+}
+.tn-list{
+  list-style:none; margin:18px 0 0; padding:0; max-height:420px; overflow-y:auto;
+  border-top:1px solid var(--line);
+}
+.tn-list:empty{border-top:0}
+.tn-list li{
+  display:flex; align-items:baseline; justify-content:space-between; gap:14px;
+  padding:9px 2px; border-bottom:1px solid var(--line);
+}
+.tn-list b{color:var(--fg); font-size:var(--t6); font-weight:600; overflow-wrap:anywhere}
+/* The group wraps rather than truncating: it is the only thing distinguishing two
+   channels with the same name, so an ellipsis here loses the distinction. */
+.tn-list span{
+  flex:0 1 auto; text-align:right; color:var(--faint);
+  font:var(--t6)/1.5 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:anywhere;
+}
+
+/* ---- Streamer: player, browsing, model-assisted filter -------------------------
+   `tn-` prefixed, grepped against both stylesheets first. */
+.tn-player{margin:18px 0 0}
+.tn-player video{
+  width:100%; max-height:60vh; background:#000; border-radius:10px;
+  border:1px solid var(--line); display:block;
+}
+.tn-now{
+  margin:9px 0 0; color:var(--dim);
+  font:var(--t5)/1.6 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:break-word;
+}
+
+.tn-browse{margin-top:18px}
+/* `.tn-kinds`, `.tn-groups` and the `.tn-chip` they held are GONE. The streamer's
+   kind/group chip rows were removed from the page; the rules outlived them and
+   nothing in site/ or tools/ emitted those class names any more (grepped both
+   trees before deleting, which is the check that separates a reap from a
+   regression). `.tn-more` is likewise unreferenced but left in place -- it is a
+   different element and not part of the chip rows this note is about. */
+
+.tn-ask{display:flex; gap:8px; margin:14px 0 0}
+.tn-ask input{
+  flex:1 1 auto; min-width:0; padding:10px 13px; background:var(--bg); color:var(--fg);
+  border:1px solid var(--line); border-radius:9px; font:var(--t6)/1.4 ui-sans-serif,system-ui,sans-serif;
+}
+.tn-ask input:focus{outline:none; border-color:rgba(46,224,138,.5)}
+.tn-askgo,.tn-askclear{
+  padding:0 14.1px; cursor:pointer; border-radius:9px; font:600 var(--t6)/1 ui-sans-serif,system-ui,sans-serif;
+  border:1px solid rgba(46,224,138,.45); background:var(--panel); color:var(--accent);
+}
+.tn-askclear{border-color:var(--line); color:var(--dim)}
+.tn-askgo:hover{background:var(--panel2)}
+/* Says which route produced the filter -- the model, or the fallback. Wraps: it is the
+   explanation, and truncating an explanation defeats it. */
+.tn-askwhy{
+  margin:10px 0 0; color:var(--faint);
+  font:var(--t6)/1.6 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:break-word;
+}
+.tn-askwhy:empty{display:none}
+
+.tn-list li.playable{cursor:pointer}
+.tn-list li.playable:hover b{color:var(--accent)}
+.tn-list li em{
+  flex:0 0 auto; color:var(--faint); font-style:normal;
+  font:var(--t7)/1 ui-monospace,Menlo,Consolas,monospace;
+}
+.tn-more{
+  display:block; color:var(--faint); text-align:center;
+  font:var(--t6)/1.6 ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* ---- live GPU panel beside a prompt ----------------------------------------
+   `gpu-` prefixed and grepped against both stylesheets first. `.gbar` rather than `.bar`
+   deliberately: `.bar` is the site header and redefining it collapsed the header to 7px
+   once already. `.units`/`.unit` are reused as-is because console.js writes that markup;
+   the rules below are all scoped under .gpu-panel so the rack on the home page is
+   untouched. */
+.gpu-panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:12px;
+  padding:14px 15px 13px; margin-bottom:16px;
+}
+.gpu-head{
+  display:flex; align-items:center; gap:8px; margin:0 0 12px;
+  font:650 var(--t6)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--fg);
+}
+.gpu-head s{
+  width:7px; height:7px; border-radius:50%; background:var(--accent);
+  text-decoration:none; flex:0 0 auto; animation:pulse 2.4s ease-in-out infinite;
+}
+.gpu-link{
+  margin-left:auto; text-transform:none; letter-spacing:0; color:var(--faint);
+  font-weight:400; font-size:var(--t7);
+}
+.gpu-row{margin-bottom:10px}
+.gpu-row label{
+  display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  margin-bottom:5px; color:var(--dim);
+  font:var(--t6)/1.3 ui-monospace,Menlo,Consolas,monospace;
+}
+.gpu-row label b{color:var(--accent); font-weight:600}
+.gpu-row label b u{text-decoration:none; color:var(--faint); font-size:var(--t7); margin-left:3px}
+.gbar{height:4px; border-radius:2px; background:var(--panel2); overflow:hidden}
+.gbar > i{display:block; height:100%; background:var(--accent); transition:width .3s ease}
+.gbar.warn > i{background:var(--amber)}
+
+.gpu-facts{
+  display:grid; grid-template-columns:auto 1fr; gap:3px 10px; margin:12px 0 0;
+  font:var(--t6)/1.5 ui-monospace,Menlo,Consolas,monospace;
+}
+.gpu-facts dt{color:var(--faint)}
+.gpu-facts dd{margin:0; color:var(--dim); text-align:right; overflow-wrap:anywhere}
+
+/* The stack, compact. Same markup console.js writes for the rack, scoped down. */
+.gpu-stack{margin-top:12px; border-top:1px solid var(--line); padding-top:10px}
+/* Garrett, on this panel: "the stack to the right the text and ready are too
+   big and not proportional." Measured on /image.html at 1440x900 before the
+   fix: the panel's content box is 226px wide, yet each unit name box came out
+   74px and every one of the nine names wrapped to two lines, making a 42px row
+   for one line of text -- 495px of panel for a nine-row list.
+
+   The cause is inherited geometry, not type. `.units` carries
+   `margin:0 26px; padding:0 12px`, which is the inset that clears the RACK's
+   two 26px rails. There are no rails in this panel, so 76px of a 226px panel
+   was reserved for hardware that is not drawn, leaving 74px for a name after
+   the LEDs, the state badge and the gaps. Reclaiming it puts every name on one
+   line and takes the row to ~26px without touching a font size or hiding a
+   character. Scoped under .gpu-stack, so the rack keeps its rails. */
+.gpu-stack .units{margin:0; padding:0; gap:0}
+.gpu-stack .unit{
+  display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px;
+  padding:5px 0; text-decoration:none; border:0; background:none;
+}
+/* The state badge is the smaller of the two by exactly one step of the scale
+   (--t7 against the name's --t6), so READY reads as an annotation on the name
+   rather than as a second heading competing with it. Its uppercase tracking is
+   halved from the rack's .15em: at 10.5px in a 226px column, .15em was adding
+   6px of air to a five-letter word and was most of what made it look oversized
+   next to a wrapped name. */
+.gpu-stack .unit .ustate{letter-spacing:.07em; gap:6px}
+.gpu-stack .unit .pwr,.gpu-stack .unit .scan,.gpu-stack .unit .ubus,
+.gpu-stack .unit .uname span,.gpu-stack .unit .slot{display:none}
+.gpu-stack .unit .leds{display:flex; gap:3px}
+.gpu-stack .unit .leds i{width:5px; height:5px; border-radius:50%; background:#3a453e}
+.gpu-stack .unit .leds i.on{background:var(--accent)}
+.gpu-stack .unit .leds i.amber{background:var(--amber)}
+.gpu-stack .unit .leds i.blue{background:#5aa9ff}
+.gpu-stack .unit .uname b{
+  color:var(--dim); font:400 var(--t6)/1.4 ui-sans-serif,system-ui,sans-serif;
+  overflow-wrap:anywhere;
+}
+.gpu-stack .unit .ustate .txt{
+  color:var(--faint); font:var(--t7)/1 ui-monospace,Menlo,Consolas,monospace;
+}
+.gpu-stack .unit[data-state="busy"] .uname b{color:var(--fg)}
+.gpu-stack .unit[data-state="busy"] .ustate .txt{color:var(--amber)}
+.gpu-stack .unit:hover .uname b{color:var(--accent)}
+
+.gpu-why{
+  margin:12px 0 0; color:var(--faint); font-size:var(--t6); line-height:1.55;
+  overflow-wrap:break-word;
+}
+
+/* ---- Chat: rail, centred empty state, one large composer -------------------
+   All 27 `cu-` names grepped against both stylesheets first: zero prior definitions.
+   Modelled on the llama.cpp web UI and claude.ai -- slim rail, conversation list, a
+   centred empty state that gets out of the way, one big rounded composer. */
+.cu{display:grid; grid-template-columns:230px minmax(0,1fr); gap:0; min-height:66vh}
+.cu-rail{
+  border-right:1px solid var(--line); padding:0 14px 0 0; display:flex;
+  flex-direction:column; gap:10px;
+}
+.cu-rail.shut .cu-hist,.cu-rail.shut .cu-railhead,.cu-rail.shut .cu-railfoot{display:none}
+.cu-railtop{display:flex; gap:8px; align-items:center}
+.cu-new{
+  flex:1; text-align:left; cursor:pointer; padding:9px 12px; border-radius:9px;
+  border:1px solid var(--line); background:var(--panel2); color:var(--fg);
+  font:600 var(--t5)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.cu-new:hover{border-color:rgba(46,224,138,.45); color:var(--accent)}
+.cu-collapse{
+  cursor:pointer; padding:9px 10px; border-radius:9px; border:1px solid var(--line);
+  background:none; color:var(--faint); font:var(--t5)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.cu-railhead{
+  margin:6px 0 0; color:var(--faint);
+  font:600 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.cu-hist{list-style:none; margin:0; padding:0; overflow-y:auto; max-height:46vh; flex:1}
+.cu-hist li{display:flex; align-items:center; gap:4px}
+.cu-histbtn{
+  flex:1; min-width:0; text-align:left; cursor:pointer; padding:7px 8px; border:0;
+  border-radius:7px; background:none; color:var(--dim); font:var(--t5)/1.4 ui-sans-serif,system-ui,sans-serif;
+  /* Titles wrap rather than truncate -- an ellipsis here hides which conversation
+     this is, which is the only thing the entry is for. */
+  overflow-wrap:anywhere;
+}
+.cu-histbtn:hover{background:var(--panel2); color:var(--fg)}
+.cu-histbtn.on{background:var(--panel2); color:var(--accent)}
+.cu-del{
+  cursor:pointer; border:0; background:none; color:var(--faint); padding:2px 6px;
+  border-radius:6px; font:var(--t4)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.cu-del:hover{color:var(--amber); background:var(--panel2)}
+.cu-histnone{color:var(--faint); font-size:var(--t6); padding:7px 8px}
+.cu-railfoot{margin:0; color:var(--faint); font-size:var(--t7); line-height:1.5}
+
+.cu-main{display:flex; flex-direction:column; padding-left:26px; min-width:0}
+.cu-empty{text-align:center; margin:auto 0; padding:36px 0 26px}
+.cu-greet{
+  margin:0 0 10px; font-size:clamp(var(--t3),2.4vw,var(--t2)); font-weight:600;
+  letter-spacing:-.02em; color:var(--fg);
+}
+.cu-sub{margin:0 auto; max-width:46ch; color:var(--dim); font-size:var(--t4); line-height:1.6}
+
+.cu-log{flex:1; overflow-y:auto; max-height:52vh; padding:4px 0}
+.cu-log:empty{display:none}
+.cu-turn{margin-bottom:18px}
+.cu-who{
+  margin-bottom:5px; color:var(--faint);
+  font:600 var(--t7)/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.1em;
+  text-transform:uppercase;
+}
+.cu-msg{
+  color:var(--fg); font-size:var(--t4); line-height:1.68; white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.cu-turn.you .cu-msg{color:var(--dim)}
+.cu-turn.failed .cu-msg{color:var(--amber)}
+
+.cu-composer{
+  border:1px solid var(--line); border-radius:18px; background:var(--panel);
+  padding:14px 16px 10px; margin-top:14px;
+}
+.cu-composer:focus-within{border-color:rgba(46,224,138,.45)}
+.cu-composer textarea{
+  width:100%; resize:none; border:0; background:none; color:var(--fg);
+  font:var(--t4)/1.6 ui-sans-serif,system-ui,sans-serif; min-height:26px; max-height:260px;
+}
+.cu-composer textarea:focus{outline:none}
+.cu-tools{display:flex; align-items:center; gap:9px; margin-top:8px}
+.cu-attach{cursor:pointer; display:inline-flex}
+.cu-attach input{display:none}
+.cu-attach span{
+  display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px;
+  border-radius:50%; border:1px solid var(--line); color:var(--dim); font-size:var(--t4);
+}
+.cu-attach:hover span{border-color:rgba(46,224,138,.45); color:var(--accent)}
+.cu-file-name{
+  cursor:pointer; color:var(--accent); font:var(--t6)/1 ui-monospace,Menlo,Consolas,monospace;
+  overflow-wrap:anywhere;
+}
+.cu-spacer{flex:1}
+.cu-model{color:var(--faint); font:var(--t6)/1 ui-monospace,Menlo,Consolas,monospace}
+.cu-send{
+  cursor:pointer; width:30px; height:30px; border-radius:50%; border:0;
+  background:var(--accent); color:#06120c; font:600 var(--t4)/1 ui-sans-serif,system-ui,sans-serif;
+}
+.cu-send:disabled{opacity:.45; cursor:default}
+.cu-hint{
+  margin:9px 2px 0; color:var(--faint); min-height:1em;
+  font:var(--t6)/1.5 ui-monospace,Menlo,Consolas,monospace; overflow-wrap:break-word;
+}
+
+@media (max-width:820px){
+  .cu{grid-template-columns:minmax(0,1fr)}
+  .cu-rail{
+    border-right:0; border-bottom:1px solid var(--line); padding:0 0 12px; margin-bottom:14px;
+  }
+  .cu-hist{max-height:150px}
+  .cu-main{padding-left:0}
+}
+
+/* ---- one-screen front page ------------------------------------------------
+   `ns-` prefixed, grepped against both stylesheets first. The tab strip itself is always
+   visible; the NO-SCROLL behaviour is gated below. */
+.ns-tabs{border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+  background:var(--panel2)}
+.ns-tabwrap{display:flex; align-items:center; gap:4px; padding-top:0; padding-bottom:0}
+.ns-tab{
+  cursor:pointer; padding:13px 16px; border:0; background:none; color:var(--dim);
+  font:600 var(--t5)/1 ui-sans-serif,system-ui,sans-serif; border-bottom:2px solid transparent; margin-bottom:-1px;
+  transition:color .14s ease, border-color .14s ease;
+}
+/* The split pages use <a> here instead of <button> -- same strip, real links. Anchors
+   bring an underline and a baseline the buttons do not have. */
+a.ns-tab{text-decoration:none; display:inline-block; line-height:1}
+.ns-tab:hover{color:var(--fg)}
+.ns-tab.on{color:var(--accent); border-bottom-color:var(--accent)}
+.ns-tab:focus-visible{outline:2px solid var(--accent); outline-offset:-3px}
+.ns-tabnote{
+  margin-left:auto; color:var(--faint); font-size:var(--t7); line-height:1.5;
+  max-width:44ch; text-align:right;
+}
+/* Four tabs plus the note are 396px wide on a 390px phone, which pushed the whole document
+   6px past the right edge. They WRAP rather than scroll or truncate: a horizontally
+   scrolling tab bar hides its last tab behind an edge with nothing to say so, and
+   truncating is the ellipsis rule this stylesheet has none of. Two short rows costs
+   ~30px and keeps every label whole. */
+@media (max-width:900px){
+  .ns-tabwrap{flex-wrap:wrap; padding-top:4px; padding-bottom:8px}
+  .ns-tab{padding:9px 12px}
+  .ns-tabnote{margin-left:0; text-align:left; max-width:none; flex:1 1 100%}
+}
+
+/* The one-screen layout. Gated on BOTH dimensions, and that gate is doing real work.
+
+   THE MIN-WIDTH IS TIED TO THE MASTHEAD STACKING POINT ABOVE. `.mh` restacks at
+   `max-width:1300px` from one row into two, which took the masthead from 414px tall at
+   1440 to 727px at 1280. The first version of this gate opened at 1100px -- inside that
+   band -- so windows between ~1100 and ~1300 switched no-scroll on at the exact width the
+   masthead was tallest, and the rack panel came out 48px tall with 1,289px in it. Reading
+   the rack through a 48px window is worse than scrolling. The gate now opens ABOVE the
+   stacking point, so this only applies to a layout that is not mid-reflow. Move the 1300px
+   above and you must move the 1301px here, and the copy in tools/build_tabs.py.
+
+   min-height:740px takes in 768px-tall laptops, which the old 780px floor excluded into a
+   3,438px scroll. Browser zoom shrinks the effective viewport, so at high zoom this stops
+   matching and the page goes back to scrolling on its own -- which is what someone who has
+   zoomed in needs. A no-scroll layout that survives zoom by clipping is a bug.
+
+   Below the gate, nothing here applies and the page behaves as it always did -- at 390px
+   the front page is 9,161px tall, and pretending ten screens are one hides things a phone
+   visitor will never find. */
+@media (min-width:1301px) and (min-height:740px){
+  html.ns, html.ns body{height:100%; overflow:hidden}
+  html.ns body{display:flex; flex-direction:column}
+  html.ns header,html.ns .ns-tabs,html.ns footer{flex:0 0 auto}
+  /* The active panel is the only thing that scrolls, and #hero is one of them -- the
+     masthead is a panel now, not a band stacked above them. min-height:0 is load-bearing:
+     without it a flex child refuses to shrink below its content and the page scrolls after
+     all. */
+  html.ns #hero,html.ns #rack,html.ns #console,html.ns #more{
+    flex:1 1 auto; min-height:0; overflow-y:auto; border-top:0;
+  }
+  /* The masthead centres itself in the panel when it is shorter than the space, so the
+     landing view does not sit against the tab strip with a gap underneath.
+
+     `overflow-y:auto` on #hero interacts with `.masthead::before`, which is absolutely
+     positioned at top:-40% with height:640px, so it reaches past the bottom edge once the
+     masthead is shorter than 640/1.4 = 457px. Above it was merely clipped by the base
+     `overflow:hidden`; here it would be a real scrollbar on a decorative gradient. In-gate
+     the panel is at least 740 - 156 - 17 = 567px tall, which clears it by 110px. THAT
+     MARGIN IS WHAT THE min-height FLOOR BUYS -- drop the gate below ~615px tall and the
+     glow starts scrolling the hero. (The 17px is the news bar's net cost in this layout:
+     27px of bar less the 10px the footer gives back. It is 584px on a page where the bar
+     is absent, which is every page while the news surface is off.)
+
+     `safe` is not decoration. Centring a flex child that overflows its scroll container
+     puts the child's top ABOVE the container's top, where no amount of scrolling reaches
+     it -- the classic centred-overflow trap, and here it would eat the h1 on the page's
+     landing view. `safe center` falls back to flex-start the moment the content does not
+     fit. Browsers too old to know the keyword drop the whole declaration and get
+     flex-start, which is the same safe behaviour. Today the margin is 111px at the tightest
+     in-gate corner (1301x740: a 437px masthead in a 584px panel), so this is a guard
+     against a future copy edit rather than a live bug.
+
+     `:not([hidden])` IS LOAD-BEARING AND MUST NOT BE DROPPED. `hidden` hides an element by
+     applying `display:none` from the browser's OWN stylesheet, which any author rule with
+     a `display` beats. Written as a bare `html.ns #hero`, this rule outranked it and the
+     masthead could never be hidden: selecting any other tab left the hero rendering above
+     the panel, giving the page two scrollbars and defeating the whole layout. #rack,
+     #console and #more are untouched by this because nothing sets `display` on them.
+     Any future rule that sets `display` on a panel needs the same guard. */
+  html.ns #hero:not([hidden]){display:flex; flex-direction:column;
+    justify-content:safe center; padding-top:18px; padding-bottom:18px}
+  html.ns footer{padding:10px 0}
+  html.ns .foot{font-size:var(--t6)}
+
+  /* ---- making the other three panels fit, by spending width -----------------
+     Every panel is a single-column stack inside a 1064px `.wrap`, which is correct for a
+     scrolling page and wrong for a one-screen one: at 1440-1920px there is 400-850px of
+     unused horizontal room and not one spare vertical pixel. So the panels go full-bleed
+     and their grids get more columns. NOTHING IS REMOVED OR TRUNCATED -- the same 8 units,
+     19 modules and 8 receipts are on screen, laid out wider instead of taller.
+     The budget is the tightest in-gate viewport: 740 - 156 = 584px. */
+  html.ns #rack > .wrap,html.ns #console > .wrap,html.ns #more > .wrap,
+  html.ns .rackrow{max-width:none; padding-inline:clamp(20px,2.4vw,44px)}
+
+  /* The section heading costs 100-134px of a 584px budget. The lede moves up beside the
+     title instead of under it -- same words, fewer rows. It is NOT a grid on the wrap:
+     #console and #more keep their whole contents in one `.wrap`, so gridding it puts the
+     control board itself in a narrow column and takes it from 1,043px to 3,553px tall.
+     Measured, after I did exactly that. Only the three heading elements are touched. */
+  html.ns :is(#rack,#console,#more) > .wrap > .shead{margin-bottom:0}
+  html.ns :is(#rack,#console,#more) > .wrap > h2{
+    display:inline; margin:0; vertical-align:baseline;
+  }
+  html.ns :is(#rack,#console,#more) > .wrap > .sub{
+    display:inline; margin:0 0 0 14px; max-width:none; vertical-align:baseline;
+  }
+  /* h2 and .sub are inline, so the run of text needs a gap after it before the content
+     below. Only the .sub pseudo-element does that -- an `h2::after` with empty content
+     and display:inline generates no box at all, and a dead rule that looks load-bearing
+     is worse than no rule. */
+  html.ns :is(#rack,#console,#more) > .wrap > .sub::after{
+    content:""; display:block; height:14px;
+  }
+
+  /* NO TWO-COLUMN RACK. It looks like the obvious win -- eight units at 76px stack to
+     611px, so two columns ought to halve it -- and it does the opposite, because a unit
+     row is a HORIZONTAL layout: name and attribution on the left, badges pushed right.
+     Halve its width and the attribution wraps to three lines. Measured: units went 76px
+     -> 178px each at 1440 (611 -> 775 total) and -> 403px each at 1301 (611 -> 2,696).
+     The unit row needs width; it is the one thing here that must not be narrowed.
+
+     RE-MEASURED 2026-08-19, because those figures predate the fold and describe units with
+     the attribution shown, which is no longer the default. The conclusion survives; the
+     numbers are now these, at thirteen units with the attribution folded:
+
+       collapsed   unit rows 26.6 -> 47.3px at 1301x740, 32.9 -> 53.8px at 1440x900 --
+                   still TALLER in two columns; one line per unit only holds at >=1855px
+       fold open   886/584 against a baseline 809/584 at 1855x745 -- 77px worse in a state
+                   that already scrolls
+
+     So it fits exactly one state at one width. `.claude/HANDOVER.md` §0 used to price two
+     columns as the option that scales; that recommendation is retracted there, and the 15px
+     it was aimed at came out of the note's measure and the fold pill's line box instead. */
+
+  /* The control board's columns are NOT set here, and a rule that used to sit at this
+     spot claiming to set them was dead from the day it was written. It read
+     `html.ns .console{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}` --
+     specificity (0,2,1) -- against `#console .console{...minmax(152px,1fr)}` in the
+     `min-width:900px` density block above, which carries an id and therefore wins
+     everywhere. Measured: 11 columns of 165.6px at 1990x970, i.e. the 152px rule, never
+     the 158px one. That is the SIXTH time a rule in this stylesheet has been silently
+     outranked (`.bar`, `.live`, `.card`, `#console .sub`, `.gart`), and the fifth time
+     an id selector was the thing doing the outranking. The live values are at the foot
+     of this file, written as `html.ns #console .console` so they can actually reach. */
+
+  /* The rack, without hiding anything. A unit's name and its attribution are stacked --
+     `b` is display:block -- which costs a second line on all eight. Put them on ONE row
+     and the unit drops from ~76px to ~44px, saving ~256px across the rack, with every
+     character still on screen.
+
+     That distinction matters here rather than being a nicety: this line carries
+     `built on Qwen2.5-7B-Instruct`, which is an Apache-2.0 attribution condition. Geometry
+     can buy the space, so the licence obligation does not go behind a click. It also stays
+     honest at narrow widths -- the attribution simply wraps to a second line, as it does
+     today, because nothing here truncates.
+
+     Scoped to the .uname column only. The rack's LEDs, bus plate and state readout are
+     siblings and keep their own layout. */
+  html.ns .rack .uname{display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px}
+  html.ns .rack .uname b{display:inline}
+
+  /* ---- the fold, which is the only thing left that closes the gap ----------
+     Geometry runs out here. The rack's floor with every attribution on screen is units 611
+     + chassis 71 = 682px, against 589px at Garrett's own window and 584px at the tightest
+     in-gate viewport. Nothing short of hiding something fits, so per-unit detail folds
+     behind a control -- collapsed by default in this layout, one click from being back,
+     never truncated. That is the fold `.claude/CLAUDE.md` permits; the ellipsis it forbids
+     would have destroyed the same text instead of parking it.
+
+     THE ATTRIBUTION IS THE THING BEING FOLDED, so weigh it before changing this: the line
+     carries `built on Qwen2.5-7B-Instruct`, an Apache-2.0 condition. A disclosure control
+     keeps it published and reachable; it is not the same as dropping it. If that reading is
+     ever judged too thin, the fallback is to raise the gate's min-height so the rack always
+     fits expanded, and accept a scrolling page on short windows.
+
+     Only inside the one-screen layout. On a scrolling page there is nothing to save and
+     this would be pure loss, which is why .rk-tools is display:none below the gate. */
+  html.ns .rk-tools{display:block; margin:10px 0 0}
+  html.ns .rk-fold{
+    cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--dim);
+    border-radius:999px; padding:6px 14px; font:600 var(--t6)/1 ui-sans-serif,system-ui,sans-serif; letter-spacing:.01em;
+  }
+  html.ns .rk-fold:hover{color:var(--fg); border-color:var(--accent)}
+  html.ns .rk-fold:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  html.ns .rk-fold[aria-pressed="true"]{color:var(--accent); border-color:var(--accent)}
+  /* Collapsed is the default in this layout; console.js adds .rk-open when the operator
+     asks for detail, and remembers it. */
+  html.ns .rack .uname > span{display:none}
+  html.ns #rack.rk-open .rack .uname > span{display:inline}
+
+  /* ---- density, once folding has done what it can ---------------------------
+     Folding flattens a unit to one line (47px) but cannot go further, and at 1855x745 the
+     rack was still 824px against 589px: heading 136, rackrow 576, footnote 38, padding 48.
+     The rest has to come from spacing, and ONLY from spacing -- every word stays.
+     Measured budget: 8 units x 47 = 376 + chassis 71 = 447, so the heading, the footnote
+     and the padding have to fit in ~140px between them. */
+  html.ns :is(#rack,#console,#more){padding-top:12px; padding-bottom:6px}
+  html.ns :is(#rack,#console,#more) > .wrap > .shead{margin-top:0}
+  html.ns #rack .units{gap:2px}
+  /* A unit's height floor is not its text -- it is the 27px power glyph plus padding
+     (27 + 2px border + 18px padding = 47px), which is why an earlier padding-only trim
+     moved nothing. Both come down together, and only in this layout.
+     19px glyph in 5px of padding, not 21 in 7: the rack has to hold TWELVE units now
+     (chat, image, remix, ravencalc, reinforce, miner, gpuminer, streamer, gateway, coder,
+     guide, sigils) and at 1440x900 twelve rows at 37px measured exactly 747px of content
+     in a 747px panel -- zero spare. 4px off each row is 48px back across twelve. The
+     13px icon inside the glyph is unchanged, so the button still reads as a button. */
+  html.ns #rack .unit{padding:5px 14px}
+  html.ns #rack .pwr{width:19px; height:19px}
+  html.ns #rack .pwr svg{width:13px; height:13px}
+  html.ns #rack .rackrow{margin-top:3px}
+  /* The rack frame's own chrome: 34px of margin above it, 18px of padding top and bottom,
+     and the chassis strip's 15px lead. None of it is content, and together it is ~100px of
+     a 589px budget. The frame, the rails and the etched traces all survive at these values
+     -- it reads as a rack, just a shallower one. */
+  html.ns #rack .rack{margin-top:6px; padding:6px 0}
+  html.ns #rack .chassis{margin-top:4px; padding:6px 22px 2px}
+  /* Below ~1400px the chassis strip's readings wrap to a second line -- 68px at 1440,
+     119px at 1366 -- and that 51px was the whole reason Live stack overflowed there. The
+     units are not the problem: they are a constant 37px at every width.
+
+     So the rack column gets the width back. The gutters are 236px of fixed column holding
+     renders capped at 268px, and narrowing them to 190px hands the rack ~92px without
+     removing a render or a word of its provenance line. The renders get shorter with the
+     column (367px -> ~295px), which costs nothing: the row's height is set by the rack,
+     which is taller than either of them. A tighter gap on the strip buys the rest. */
+  html.ns #rack .rackrow{grid-template-columns:190px minmax(0,1fr) 190px; gap:24px}
+  html.ns #rack .rackrow .gart{max-width:190px}
+  html.ns #rack .chassis{gap:18px}
+  /* The lede is the one long paragraph in each heading. It stays on the page and stays
+     whole -- it just sits beside the title (see the inline rules above) at a size that
+     does not cost three rows. */
+  html.ns :is(#rack,#console,#more) > .wrap > .sub{font-size:var(--t6); line-height:1.45}
+  html.ns :is(#rack,#console,#more) > .wrap > .sub::after{height:6px}
+  html.ns #rack > .wrap:last-child{margin-top:4px}
+  html.ns #rack .tnote{margin:0}
+  /* The measure, not the words. `.sub` above was relaxed to `max-width:none` for this
+     layout; the note was left on the 96ch cap the min-width:900px block gives it (line
+     ~834), and that cap is where the 15px overflow at 1855x745 came from. Its 353
+     characters are THREE line boxes at 96ch at every in-gate width and TWO at 160ch:
+     42.5 -> 28.3px at 1301x740, 46 -> 30.7 at 1855x745, 57 -> 38 at 1440x900,
+     62.2 -> 41.4 at 1990x970. 160ch is still a cap and not a full-bleed line -- it
+     computes to 960.96px inside a 1239px wrap at 1301x740, 1039.62 inside 1767 at
+     1855x745, 1158.3 at 1440x900 and 1262.68 inside 1902 at 1990x970, so the measure
+     is bounded at all four. Nothing is cut: every word stays, and the /credits.html
+     link the Apache-2.0 credit rides on stays in the open. */
+  html.ns #rack > .wrap > .tnote{max-width:160ch}
+  /* The fold control goes on the heading row rather than under it: at wide widths the
+     units are already one line, so the button saved nothing and cost its own 40px.
+
+     `display:inline` was not far enough. The heading is ONE inline run -- h2, then the
+     lede, then this 225px pill -- and the run never had room for the pill on the lede's
+     last line, so it opened a line box of its own anyway. Measured by taking it out of
+     flow and parking it on the `.shead` line, which carries only a 22px icon and one
+     short label and is empty to the right of it: heading wrap 112.4 -> 86.9px at
+     1301x740, 96.2 -> 65.7 at 1855x745, 112.8 -> 86.2 at 1440x900, 95.2 -> 64.5 at
+     1990x970. That is a whole line box back for no words moved and none dropped.
+
+     DOM order is untouched, so it is the same <button> in the same place for the tab
+     order and for a screen reader; only the box moves. `inset-inline-end` repeats the
+     wrap's own `padding-inline` clamp because an absolute offset is measured from the
+     padding box, so the same value is what lines the pill up with the content edge. */
+  html.ns #rack > .wrap:first-child{position:relative}
+  html.ns #rack > .wrap > .rk-tools{
+    display:block; position:absolute; top:0; inset-inline-end:clamp(20px,2.4vw,44px); margin:0;
+  }
+
+  /* The control board folds the same way. Each module carries a reading, a provenance tag,
+     a plain-English line and a technical one; the two explanations collapse and the reading
+     and its tag never move -- which matters, because the tag is what says whether a figure
+     is measured, vendor or projected, and that labelling is not decoration here.
+     Selectors carry `.mod` so they cannot repeat the `#console .sub` collision that once
+     rendered a footnote larger than the sentence above it. */
+  html.ns .console .mod > .sub,html.ns .console .mod > .plain{display:none}
+  html.ns #console.cn-open .console .mod > .sub,
+  html.ns #console.cn-open .console .mod > .plain{display:block}
+  html.ns .cn-fold{margin-left:auto}
+
+  /* The receipts: eight cards, and the minimum is set so all eight reach ONE row on a wide
+     screen. At minmax(228px,...) a 1855px window fitted seven, putting one card on a
+     second row and overflowing the panel by 15px -- the whole 191px row for one card. */
+  html.ns .cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+
+/* ==================================================================================
+   TALL WINDOWS: spend the surplus, and stop folding things nobody needs folded
+   ==================================================================================
+   Added 2026-08-17. Garrett's window is 1990x970 and every gated section was leaving a
+   large empty band under its content. Measured there, before this block:
+
+     /overview      342.6px of content in an 815px panel   -> 236.2px dead above AND below
+     /livestack     540.0px                                 -> 263.0px dead
+     /controlboard  420.1px                                 -> 360.9px dead
+     /receipts      286.9px                                 -> 516.1px dead
+
+   The cause is not padding. Every density and fold default in this stylesheet was tuned
+   against the SMALLEST window the no-scroll gate allows -- 1301x740, a 584px panel -- and
+   those rules then applied unchanged at an 815px panel, where there is 231px more room.
+   So the fixes below are gated on `min-height:900px`, which leaves the tight 1301x740 case
+   exactly as it was. Do not widen that condition without re-measuring 1301x740; that
+   viewport is the one the whole gate was designed around and it has been broken before by
+   a rule that opened inside a reflow band.
+
+   Every number in the comments below is MEASURED at 1990x970, not estimated. */
+@media (min-width:1301px) and (min-height:900px){
+
+  /* --- The renders, which is what Garrett actually asked for -------------------
+     "you cant read the watermarks". Correct, and by arithmetic rather than bad luck:
+     the burned-in strip is 20px text on a 768px-wide canvas, so at the 212px the
+     masthead rendered it, that text hit the screen at 5.5px -- about 4px of actual ink
+     on a monospace face. At 188px on Live stack it was 4.9px. That is a texture, not
+     text. tools/_art.py:13-18 predicted exactly this and the measurement confirms it.
+
+     ~11px on screen needs an image about 422px wide (768 x 11/20). Three declarations
+     have to move together or the smallest one silently wins:
+       1. the grid TRACK, which is the real cap
+       2. .mh's own max-width, or the grid has nowhere to grow into
+       3. .gart's max-width, which becomes binding the moment the track passes it   */
+  /* WIDTH-GATED, and that gate is load-bearing. A 400px gutter track is ~20% of a 1990px
+     window and ~28% of a 1440px one; at 1440 the pair took 800px of 1440 and squeezed the
+     rack into a sliver, measured at 1396px of content in a 745px panel -- 651px over. The
+     enlargement only makes sense where there is width to spend, so it is scoped to
+     min-width:1700px. Between 1301 and 1699 the renders grow modestly instead.
+     Measured at 1301x740, 1440x900, 1855x745 and 1990x970 after this change, all four
+     with a simulated tenth unit. Re-measure all four if you touch these numbers. */
+  html.ns .mh{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr) 260px; max-width:1620px}
+  html.ns .gart{max-width:300px}
+}
+@media (min-width:1700px) and (min-height:900px){
+  html.ns .mh{grid-template-columns:420px minmax(0,1fr) minmax(0,1fr) 420px; max-width:1820px}
+  html.ns .gart{max-width:470px}
+  html.ns #rack .rackrow{grid-template-columns:400px minmax(0,1fr) 400px; gap:28px}
+  html.ns #rack .rackrow .gart{max-width:430px}
+
+  /* --- Live stack: the attribution folds here too now, and here is why ----------
+     THIS BLOCK USED TO CARRY `html.ns .rack .uname > span{display:inline}`, undoing the
+     fold at line ~1780 on the grounds that it saved nothing: measured 2026-08-17, the
+     rack bottomed out at 662.1px both folded and open, because `.uname` is display:flex
+     here so the name and its attribution shared one row. Unfolding was free, so it was
+     right to unfold.
+
+     THAT MEASUREMENT HAS EXPIRED, twice over, and the rule is removed rather than left
+     to look load-bearing. Re-measured at 1990x970 with twelve units:
+
+       attribution shown   #units 715px   -> #rack 971px in an 817px panel, OVER 154
+       attribution folded  #units 478px   -> fits, with room
+
+     Two things changed under it. The rack went from eight units to twelve, and the
+     detail line the API returns grew from `~5 GB resident` to the full
+     `spec · detail` string -- 471 to 692px of text against a 705px name column, so
+     five units wrap to two lines and Gateway to three. What was one row per unit is
+     now 38/56/88px rows.
+
+     NOTHING IS DROPPED AND NOTHING IS TRUNCATED. The text stays in the DOM behind the
+     same `.rk-fold` button every other in-gate width uses, one click away and
+     remembered in localStorage -- the fold CLAUDE.md permits, not the ellipsis it
+     forbids. It also makes the rack behave identically at every width the gate allows,
+     which is what Garrett asked for when he asked for symmetry. The Apache-2.0 credit
+     is carried in the open by the rack note's link to /credits.html, which is why that
+     link must not be cut (see the max-height:899px block below). */
+
+  /* --- Control board: unfold the explanations, they fit ------------------------
+     All 19 module explanations cost 181.9px against 360.9px of dead space, leaving
+     179px spare. The provenance tag (measured / vendor / projected) never folded and
+     still does not -- that labelling is the argument, not decoration. */
+  html.ns .console .mod > .sub,html.ns .console .mod > .plain{display:block}
+
+  /* --- Receipts is deliberately NOT touched here -------------------------------
+     It has the most dead space (516.1px) and the obvious fix does not work. Widening
+     `.cards` minmax() was measured at 280px (6 cols, 341px grid, 366px still unused),
+     380px (4 cols, 323.2px, 384px unused) and 460px (identical to 380px). A card's
+     height comes from its text, not its column, so wider columns only add ragged rows
+     and never fill the panel. That page needs a content decision -- more per card, or
+     fewer larger cards -- not a tuning pass. Left alone on purpose. */
+}
+
+/* ==================================================================================
+   THE STREAMER: let it use the window it is given
+   ==================================================================================
+   Added 2026-08-17. Garrett: "for symoneural tuner i love the picture and picture but we
+   are not padding to the window size well."
+
+   Measured on streamer.html at 1990x970 before this rule: `.wrap` is max-width:1120px, so the
+   whole surface sat in a 1120px column with 435px of empty page on EACH side. At 1440x900
+   it is 160px each side. That 1120px is the site's readable prose measure and it is
+   correct for prose -- a 1990px line of text is unreadable. It is wrong for a video
+   player and a channel browser, which are not prose and want the room.
+
+   So this is scoped to the streamer alone via `body:has(#tnvideo)` rather than touching
+   `.wrap`, which every page on the site uses. Changing `.wrap` globally to fix one page
+   is exactly the shared-rule collision that has cost this project five rounds already
+   (`.bar`, `.live`, `.card`, `#console .sub`, and `.gart` before it was capped).
+
+   `:has()` is supported in every browser this site targets (Chrome 105+, Safari 15.4+,
+   Firefox 121+). The fallback if it is unsupported is the current layout, which is
+   readable -- it degrades to "narrower than ideal", never to broken. */
+@media (min-width:1301px){
+  body:has(#tnvideo) .wrap{max-width:min(1800px, calc(100vw - 96px))}
+  /* The channel list is the half that benefits most: it is a long scrolling list of
+     short rows, so extra width turns vertical scrolling into readable columns rather
+     than into longer lines. */
+  body:has(#tnvideo) .pgwrap{grid-template-columns:1fr 320px; gap:26px}
+}
+
+/* ==================================================================================
+   SHORT WINDOWS INSIDE THE GATE: make room for a tenth unit
+   ==================================================================================
+   Added 2026-08-17. The rack grew from 8 units to 10 today (gpuminer, then coder) and the
+   one-screen promise is arithmetic, not taste: at 1301x740 the panel is 585px and the
+   rack measured 639px of content -- 54px over with NINE units, before coder's row was
+   added at all. Two things had pushed it over: the extra unit, and the attribution
+   sentence appended to the rack note, which took that note from 37px to 56px.
+
+   This block is `max-height:899px`, i.e. the complement of the tall block above. Tall
+   windows keep the roomier treatment; only short ones get squeezed. Nothing here HIDES a
+   unit or a word -- CLAUDE.md permits folding and forbids dropping, and at this size the
+   note still reads in full, it simply sets tighter.
+
+   The 27px power glyph is the real floor on a unit row (documented in HANDOVER §3.0 --
+   an earlier padding-only trim moved nothing because the glyph, not the text, sets the
+   height). So the pixels come from the gaps and the note, not from the rows. */
+@media (min-width:1301px) and (max-height:899px){
+  /* No gap between rows at all. It was 2px, then 1px; with THIRTEEN units the twelve
+     gaps are 12px of a 587px panel and the rows already carry a 1px border each, so
+     removing the gap does not merge them visually -- it reads as 1U faces stacked in a
+     rack, which is what they are. This is the tightest viewport the gate allows and the
+     only one that needs it; every other keeps its 2px. */
+  html.ns #rack #units{gap:0}
+  /* The note sets tighter and loses its top margin. It keeps every word, including the
+     attribution pointer -- that link is now the only carrier of the Apache-2.0 credit
+     since the vendor names moved off the rack to /credits.html, so it must not be cut. */
+  html.ns #rack #rack-note{line-height:1.35; margin-top:6px; font-size:var(--t6)}
+  /* The chassis strip's own breathing room. It was given 18px of gap to stop the plate
+     wrapping to two lines at 1366px (see the note above this block) -- 14px still clears
+     that, verified by measuring at 1301, 1366 and 1440 rather than by eye. */
+  html.ns #rack .chassis{gap:14px; padding-top:4px}
+  html.ns #rack .rackrow{gap:18px}
+  /* The row itself. Inside the gate a unit is a 21px glyph in 7px of padding = 37px, and
+     the glyph is the floor, so the two only ever move together -- an earlier
+     padding-only trim here moved nothing at all for exactly that reason.
+     TWELVE UNITS, not ten: chat, image, remix, ravencalc, reinforce, miner, gpuminer,
+     streamer, gateway, coder, guide, sigils. At 1301x740 twelve rows at the previous 29px
+     measured 619px of content in a 587px panel -- OVER 32. A 17px glyph in 2px of
+     padding is a 27px row, 2px back on each of twelve, and the 13px icon inside it is
+     unchanged so the button still reads as a button. */
+  html.ns #rack .unit{padding:2px 14px}
+  html.ns #rack .pwr{width:17px; height:17px}
+  /* The last of it, found by measuring rather than guessing. These come off the
+     surrounding chrome, not off the rows, because a unit row is already at its glyph
+     floor. Nothing is hidden and no word is cut. */
+  html.ns #rack .wrap > .shead{margin-bottom:2px}
+  html.ns #rack #rack-note{margin-top:4px; font-size:var(--t7)}
+  html.ns #rack .chassis{padding-bottom:0}
+  html.ns #rack .rackrow{gap:14px}
+  /* The rack FRAME's own top and bottom padding -- 6px each inside the gate, and pure
+     chrome: the rails run the full height of the frame regardless, and the etched traces
+     are a background. 2px is the last 8px this viewport needed to hold twelve rows, and
+     it is the only place left that is not a word, a gap between words, or a control. */
+  html.ns #rack .rack{padding:2px 0}
+  /* A little spare, deliberately. Twelve rows land at exactly 587px in a 587px panel
+     here, and "exactly zero" is how this layout has broken twice: someone adds a unit or
+     a word and it goes over silently between two measurements. These two are section
+     chrome outside the rack frame and cost nothing to read. With them, a THIRTEENTH unit
+     is OVER 21 here and fits outright at 1440x900, 1855x745 and 1990x970. */
+  html.ns #rack{padding-top:8px; padding-bottom:2px}
+  html.ns #rack .rackrow{margin-top:1px}
+  /* The chassis strip, which is the only box left here that is not a word. Its two
+     gauges put 8px between a label and its 7px bar; 4px still separates them and the
+     bar still reads as a bar. Every reading it carries -- VRAM free, power draw, the
+     card's own name -- is untouched.
+     WHAT DOES NOT WORK, so nobody re-tries it: making the four `offline` units
+     (asicminer, coder, gateway, project) structurally cheaper than the live ones. A row
+     here is floored by its 17px power glyph, not by its text -- the detail line is
+     already folded at this width -- so an offline row is exactly as tall as a live one
+     and there is nothing to reclaim. Shrinking only the offline glyph would buy ~8px
+     across four rows at the cost of thirteen rows no longer being the same height,
+     which is the opposite of the symmetry this pass is for. Measured, not assumed. */
+  html.ns #rack .chassis .gauge label{margin-bottom:4px}
+  html.ns #rack .chassis{padding-top:2px}
+}
+
+/* ==================================================================================
+   THE TWO PANELS THAT DID NOT FILL THE WINDOW
+   ==================================================================================
+   Garrett: "we can also enlargen text and fill the page better here." Measured ink
+   height against panel height, before this block:
+
+     /receipts      285/817 = 35% at 1990x970,  304/592 = 51% at 1855x745
+     /controlboard  594/817 = 73% at 1990x970,  481/747 = 64% at 1440x900
+
+   RECEIPTS. The note in the tall block above records that widening `.cards`'
+   `minmax()` was tried at 280/380/460px and did nothing, because a card's height comes
+   from its text and not from its column -- wider columns only make the text shorter.
+   That diagnosis is right and this is not a retry of it. The lever is the COLUMN COUNT,
+   which is a different quantity: nine cards in three columns is three rows, and three
+   rows of a taller card is 565px where nine cards in one row was 285px. Measured at each
+   candidate rather than reasoned about:
+
+     1990x970   as built 35%   4 cols 51%   3 cols 65%   3 cols + roomier 69%
+     1440x900   as built 66%   4 cols 61%   3 cols 76%   3 cols + roomier 81%
+     1855x745   as built 51%   4 cols 70%   3 cols 89%   3 cols + roomier 95%
+     1301x740   as built 84%   4 cols 78%   3 cols OVER 17
+
+   So three columns only where there is height for three rows (min-height:900px), and
+   four columns on the short windows, where three overflows and one row wastes half the
+   panel. Nothing is added, removed or reworded -- the same nine cards, laid out to the
+   shape of the window.
+
+   CONTROL BOARD. Same lever, opposite direction: nineteen modules at a 158px minimum is
+   eleven columns of nearly empty instrument, which is why the board read as a strip rather
+   than a board. A wider minimum means fewer, larger modules and more rows.
+
+     1990x970   as built 73%   min 210 84%   min 250 80%   min 300 97% (OVER 13)
+     1440x900   as built 64%   min 210 74%   min 250 74%   min 300 83%
+     1855x745   as built 71%   min 210 81%
+     1301x740   as built 82%   min 210 94% (OVER 3)
+
+   300px is right below 1700px wide and overflows above it; 210px is right above. The
+   1301-1699px short corner keeps the 158px it was tuned at -- it is the one viewport
+   with no spare height and it is already at 82%. */
+@media (min-width:1301px) and (min-height:900px){
+  html.ns .cards{grid-template-columns:repeat(3,1fr)}
+  html.ns .cards .card{padding:24px 24px 22px}
+}
+@media (min-width:1301px) and (max-height:899px){
+  html.ns .cards{grid-template-columns:repeat(4,1fr)}
+}
+@media (min-width:1301px) and (max-width:1699px) and (min-height:900px){
+  html.ns #console .console{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+}
+@media (min-width:1700px){
+  html.ns #console .console{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+}
+
+/* ==================================================================================
+   FILL THE WINDOW THAT IS ACTUALLY THERE
+   ==================================================================================
+   Added 2026-08-17. Garrett: "we went a little too small on the website; we should fill
+   the detected window better on the fly ... Just fill the windows better for Overview,
+   livestack, control board and receipts."
+
+   MEASURED FIRST, because the obvious diagnosis was wrong. At 2560x1440 the section
+   container is already 2560 wide and 89% of the height, `.cards` and `.console` are
+   already 2472 wide, and `.mh` is already 1820. The content is NOT in a narrow column.
+   Two other things are:
+
+     1. `header .wrap` and `footer .wrap` measure 1120px on a 2560px screen, so the nav
+        and the footer sit in an island with 720px of empty bar on each side while the
+        content beneath them spans the glass. That reads as a broken header, and it is
+        the thing the eye actually lands on.
+     2. The type. Body text is 12.5px at every width, so a 27" monitor renders the same
+        physical text size as a 13" laptop and the panels occupy a third of the height
+        they are given -- `.console` is 292px tall inside a 1287px section. The empty
+        space is not a layout bug, it is a text that never grew.
+
+   So: bars go full width everywhere, and the seven type tokens grow with the viewport --
+   but ONLY on the four pages Garrett named, and ONLY above 1600px.
+
+   WHY THE SCOPE IS THAT NARROW. The seven-size scale in `:root` above is enforceable
+   only because it is small and fixed, and `site/*.html` carries 96 font-size
+   declarations of its own of which exactly 3 reference a token. A sitewide fluid scale
+   would therefore grow the CSS's seven and leave ninety-odd raw px sizes behind at their
+   old value, which is not "bigger", it is "inconsistent". These four pages are the
+   dashboard: a rack, a control board, a receipts grid and a masthead. They are the
+   pages Garrett asked about and the ones whose content is panels rather than prose.
+   Prose keeps its own `ch` caps (`.lede` 66ch, `.sub` 72ch, `.tnote` 80ch), so a wider
+   container cannot produce a 2000px line of text -- that is why widening is safe here
+   and would not be on `documentation.html`.
+
+   The scoping mechanism is `body:has(#hero)` and friends, following the streamer rule
+   above rather than inventing a second convention. Verified those four ids appear on
+   exactly five pages -- overview, livestack, controlboard, receipts and index (which
+   carries all four) -- and on no prose page, so nothing else can be caught by them.
+
+   Below 1601px every value below is at its clamp minimum, which is today's number, so
+   every viewport that has already been tuned by hand renders byte-identically. */
+
+/* The bars are chrome, not prose, and they belong to the window on every page. */
+header > .wrap, footer > .wrap{max-width:min(1800px, calc(100vw - 64px))}
+
+@media (min-width:1601px){
+  body:has(#hero), body:has(#rack), body:has(#console), body:has(#more){
+    /* Content follows the streamer's ceiling. 1800px is not arbitrary: it is the number
+       already chosen and measured for the streamer surface, and using a second one here
+       would mean two "wide" widths on one site. */
+    --max: min(1800px, calc(100vw - 96px));
+  }
+
+  /* NO RULE FOR `.gart` HERE, and that is a finding rather than an omission. The 268px
+     cap in the base rule is not what applies at these widths -- the renders measure 434px
+     at 2560 and at 1920, so a later rule is already sizing them. A clamp added here that
+     looked like a generous increase over 268px actually CUT them to 350px at 2560 and
+     302px at 1920. Measure the element before "raising" a cap you have only read. */
+}
+
+/* ==================================================================================
+   THE FLUID SCALE IS THE WHOLE SITE'S NOW, NOT FOUR PAGES'
+   ==================================================================================
+   Added 2026-08-17, second pass. Garrett: "just making the text bigger ... we are not
+   using our space wisely", and then "match what you do in overview across the site".
+
+   The block above used to carry the seven clamps, scoped by
+   `body:has(#hero), body:has(#rack), body:has(#console), body:has(#more)`. That scope is
+   why he asked again. Measured before this change, the share of the window each page's ink
+   actually covered:
+
+     /overview     44% at 1440x900   59% at 1990x970   46% at 2560x1440
+     /build.html   43% at 1440x900   39% at 1990x970   27% at 2560x1440
+     /livestack    75%               70%               53%
+     /controlboard 69%               71%               86%
+
+   So the emptiest pages on the site were the masthead and the constellation, and
+   `documentation`, `training`, `chat`, `build`, `streamer` and `account` were outside the
+   selector entirely -- they rendered 12.5px body text at 2560px wide, at every width, the
+   exact complaint the first pass was written to fix. Four pages got the treatment; twelve
+   did not. Hence: the clamps move to `:root`.
+
+   WHY THE ORIGINAL SCOPE WAS THERE, and why dropping it is safe now. The note it carried
+   argued a sitewide scale would grow the CSS's seven tokens and leave ~90 raw px sizes in
+   `site/*.html` behind at their old value -- "not bigger, inconsistent". That count is real
+   (59 `font-size:Npx` plus ~30 inside `font:` shorthands, audited this pass) but it does not
+   support the conclusion: those declarations are *already* stranded on the four pages that
+   had the scale, so the inconsistency existed either way and was simply invisible on twelve
+   pages that had no growth at all. Leaving twelve pages fixed to avoid a mismatch on four is
+   the worse trade. The stranded sizes are a separate, real cleanup, recorded in HANDOVER.
+
+   THE ANCHOR MOVED 1600px -> 1360px AND THE CEILING 1.25x -> 1.5x, and the ceiling is the
+   number Garrett was actually asking about. The first version of this block used 1440px and
+   1.35x, which at his 1990px window moved body text from 15.97px to 16.99px. He asked a third
+   time -- "we really need the site enlarged" -- and he was right: a 6% change is not an
+   enlargement, it is a rounding error you need a probe to see. At 1.5x from 1360px that same
+   window renders body at 15.78px against a 12.5px base, lead paragraphs at 18.3px and the
+   masthead headline at 50.5px. That is visible from a chair, which was the whole request.
+
+   WHAT IS DELIBERATELY NOT CHANGED is the base seven at ~line 45, for two reasons:
+   §2f of HANDOVER records Garrett putting this site beside ESPN (13-14px body) and claude.ai
+   (13px sidebar) and asking for it SMALLER, which is where today's 12.5/14.5px base came
+   from. That calibration was made at laptop widths and is left standing; this block spends
+   room a window actually has rather than re-litigating a decision from two sessions ago.
+
+   And the anchor is the floor that protects the tight gate. `tests/frontend.mjs` asserts
+   `scrollHeight <= clientHeight` on each section at 1301x740, and at that size the live rack
+   has 37px of headroom -- 550px of ink in a 587px panel, the least anywhere on the site.
+   Raising the base would spend headroom that does not exist there. 1301 < 1360, so every token
+   is pinned at its clamp minimum and that viewport renders byte-identically to before this
+   block existed. Nothing below 1360px moves at all.
+
+   Each coefficient is `token * 0.5 / 1200` so all seven reach full size together at the same
+   width -- a shared `vw` coefficient would have each token start growing at a different point
+   and quietly change the ratios between them, which is the one property of a type scale worth
+   protecting. */
+@media (min-width:1360px){
+  :root{
+    --t1: clamp(40px,   calc(40px   + (100vw - 1360px) * 0.01667), 60px);
+    --t2: clamp(28px,   calc(28px   + (100vw - 1360px) * 0.01167), 42px);
+    --t3: clamp(20px,   calc(20px   + (100vw - 1360px) * 0.00833), 30px);
+    --t4: clamp(14.5px, calc(14.5px + (100vw - 1360px) * 0.00604), 21.75px);
+    --t5: clamp(12.5px, calc(12.5px + (100vw - 1360px) * 0.00521), 18.75px);
+    --t6: clamp(11.5px, calc(11.5px + (100vw - 1360px) * 0.00479), 17.25px);
+    --t7: clamp(10.5px, calc(10.5px + (100vw - 1360px) * 0.00438), 15.75px);
+  }
+
+  /* The header and footer wordmarks carry `font-size:14.5px` as an INLINE style in eighteen
+     HTML files, so without this they are the one piece of text on the page that does not
+     grow, sitting next to a nav and a footer line that do. `!important` is the only thing
+     that beats an inline style, and this is exactly the case the note beside the type scale
+     predicted. It was scoped to the four `:has()` pages before; the scale is sitewide now,
+     so this is too, and it covers the header as well as the footer -- the header wordmark
+     had the same inline style and the same problem, and was simply missed. */
+  header .logo b, footer .logo b{font-size:var(--t4) !important}
+}
+
+/* The two sections the type scale above does not fit on a WIDE BUT SHORT window: the
+   control board and the live rack. The board is the densest thing on the site -- eleven
+   unit tiles, each several readings deep -- and the rack row carries a full-height render
+   beside its text; both were already close to the bottom of the glass. Growing their type
+   pushed them over. Measured, control board: 43px of overflow at 2000x900, 52px at
+   1920x900, 63px at 1855x900, 104px at 2200x900. Live rack: 50px at 2560x900, 53px at
+   2560x745, 34px at 2400x745, 22px at 2300x745. The masthead and the receipts grid fit at
+   every one of those sizes and are deliberately not listed here.
+
+   So these two sections get a SHALLOWER scale when the window is short -- not the fixed
+   sizes they used to get. The tokens are set on `#console` rather than on `body`, which
+   matters on `/index.html`: that page holds all four sections at once, so a
+   `body:has(#console)` rule there would quietly resize the masthead and the receipts grid
+   too. Inheritance stops this at the section boundary.
+
+   1.20x IS THE MEASURED CEILING, and it is why this is a shallower scale rather than a flat
+   pin. A flat pin was the first attempt and it cost more than it needed to: Garrett reported
+   the live stack and the control board as the two pages where he could see no change at all,
+   on a 1080p monitor -- ~970px of content height, which this gate catches. Overflow of the
+   section past one screen, measured three times per cell at 1.5s settle because these
+   sections take live readings and are still growing at load:
+
+       multiplier          1.00 (pin)   1.10   1.20   1.30   1.50 (full)
+       #rack   1855x745         0         0      0      2px    31px
+       #console 1990x970        0         0      0     20px    85px
+       both, 1301x740           0         0      0      0       0
+
+   1.20x is clean everywhere; 1.30x is where the one-screen requirement starts to break. The
+   earlier note here claimed 1990x970 "measured clean with the fluid type" -- that holds for
+   the rack, which overflows 0px at full scale, but not for the board, which overflows 85px.
+   One section's measurement was generalised to both. Hence per-section numbers above.
+
+   An earlier probe of this reported fitting at 850px and overflowing at 900px, which is
+   impossible for a layout property and was the tell that it was measuring a page that had
+   not finished settling. Do not re-derive these figures without the repeat and the wait.
+
+   Ratios are preserved: every coefficient is `(max - base) / 1200`, so all seven reach full
+   size together at 2560px, the same anchor the base scale uses. Bases are copied from the
+   base scale at ~line 45; if that changes, this changes with it.
+
+   THE WIDTH GATE FOLLOWED THE SCALE DOWN, 1601px -> 1440px, and it had to. This reset is the
+   only thing keeping the two densest sections inside the one-screen gate on a short window,
+   and the scale above now starts growing at 1440px. Left at 1601px it would have opened a
+   161px-wide band -- 1440px to 1600px, which is where a great many laptops sit -- in which
+   the rack and the board grew with nothing to catch them. Two nearly-equal gates in one file
+   is how this layout ends up with a band neither rule covers, and that has happened here
+   before; the two numbers are deliberately the same number. */
+@media (min-width:1360px) and (max-height:999px){
+  html.ns #console, html.ns #rack{
+    --t1: clamp(40px,   calc(40px   + (100vw - 1360px) * 0.006667), 48px);
+    --t2: clamp(28px,   calc(28px   + (100vw - 1360px) * 0.004667), 33.6px);
+    --t3: clamp(20px,   calc(20px   + (100vw - 1360px) * 0.003333), 24px);
+    --t4: clamp(14.5px, calc(14.5px + (100vw - 1360px) * 0.002417), 17.4px);
+    --t5: clamp(12.5px, calc(12.5px + (100vw - 1360px) * 0.002083), 15px);
+    --t6: clamp(11.5px, calc(11.5px + (100vw - 1360px) * 0.001917), 13.8px);
+    --t7: clamp(10.5px, calc(10.5px + (100vw - 1360px) * 0.001750), 12.6px);
+  }
+}
+
+/* ==================================================================================
+   THE TWO MASTHEAD HEADLINES NOW SHARE A LINE
+   ==================================================================================
+   Added 2026-08-17. Garrett: "Make it look as symmetrical as possible."
+
+   The renders were not the asymmetry, and that is worth writing down because they are the
+   obvious suspect. Measured, `.mh > .gart` #1 and #2 are the same size to the pixel and their
+   tops AND bottoms align exactly at 1301x740, 1440x900, 1855x745, 1990x970 and 2560x1440.
+   Nothing to fix there.
+
+   The text columns were. `.mh` is `align-items:center`, and `.mh-hero` (398-430px tall) and
+   `.mh-pitch` (286-345px) hold different amounts of content, so each was centred in the row
+   INDEPENDENTLY and the shorter one floated down. Measured gap between the two column tops:
+
+     1301x740  56px     1440x900  54px     1855x745  47px
+     1990x970  59px     2560x1440 28px
+
+   which put "Your AI bill is a rent cheque." 6-27px below "Custom AI platforms that live in
+   your building." -- two headlines side by side, neither on the other's line. That reads as
+   sloppy at every width and it is the thing the eye catches.
+
+   There used to be a second half to this fix. The hero carried an eyebrow that the pitch did
+   not, so after top-aligning the columns its headline still sat `--t6 * 1.65 + 11px` lower,
+   and `.mh-pitch` paid that back as padding. 2026-08-20: the eyebrow moved to the site
+   header, so both columns now start with their headline and the padding is gone with it.
+   Do not reintroduce one without the other -- an eyebrow with no padding, or padding with no
+   eyebrow, is the same misalignment in either direction.
+
+   The renders keep `align-self:center`: they are the tallest items in the row and centring
+   them is what balances the spread. Gated at min-width:821px because below that the grid is
+   one column (`grid-template-areas:"hero" "pitch" "a1" "a2"`), every item is its own row,
+   there is nothing to align to, and the padding would just be a stray gap. */
+@media (min-width:821px){
+  .mh{align-items:start}
+  .mh > .gart{align-self:center}
+}
+
+/* ==================================================================================
+   A TIER ABOVE 1700px, because 1820px stopped being "wide" two monitors ago
+   ==================================================================================
+   The block at ~line 1949 scales the masthead and the rack row in three measured tiers
+   -- <=1300, 1301-1699, >=1700 -- and the top tier pins `.mh` at max-width:1820px with
+   420px gutter tracks. That was correct for the 1990x970 window it was measured at. On a
+   2560x1440 screen it leaves 370px of dead page on each side and squeezes the two text
+   columns hard enough that the masthead headline wraps onto a fourth line, which is what
+   "we went a little too small" looks like from a desk.
+
+   So the top tier gets a fluid continuation rather than a fourth fixed number. The
+   gutter tracks become a percentage with the old 420px as their floor, so nothing gets
+   narrower than the tier it replaces, and the containers follow the window.
+
+   `.gart` is capped at 768px here rather than released entirely, and that number is the
+   art's own native canvas width (see `tools/_art.py`). Past it the browser upscales, and
+   an upscaled watermark is exactly the unreadable-strip problem the 1700px tier was
+   written to fix, arrived at from the other direction.
+
+   Re-measure at 1990x970, 1855x745, 1440x900 and 1301x740 if you touch this -- the four
+   viewports the tier below was tuned against. This block cannot affect them: they are
+   all under 2000px wide.
+
+   The height gate is 1000px and was 900px for one round. At 900px and below, a rack row
+   that has been given more width gives the render more width too, and the render is the
+   tallest thing in the row: measured 494px of art and 50px of section overflow at 2560x900,
+   against 450px and 35px with the width left alone. Wide-and-short windows therefore keep
+   the 1820px tier, which fits. Same threshold as the height block further down, on purpose
+   -- two nearly-equal gates in one file is how a layout ends up with a 100px band that
+   neither rule covers. */
+@media (min-width:2000px) and (min-height:1000px){
+  html.ns .mh{
+    grid-template-columns:minmax(420px,21%) minmax(0,1fr) minmax(0,1fr) minmax(420px,21%);
+    max-width:min(2400px, calc(100vw - 96px));
+  }
+  html.ns #rack .rackrow{
+    grid-template-columns:minmax(400px,19%) minmax(0,1fr) minmax(400px,19%);
+    max-width:min(2400px, calc(100vw - 96px));
+  }
+  html.ns .gart, html.ns #rack .rackrow .gart{max-width:768px}
+}
+
+/* ==================================================================================
+   ON A BIG SCREEN, LET THE BOARD HAVE THE HEIGHT TOO
+   ==================================================================================
+   The control board and the receipts grid are top-aligned inside a panel that, at
+   2560x1440, is 1277px tall while the board itself is 383px. Widening it only made that
+   worse: wider tiles wrap less text, so the board got SHORTER as the window got bigger.
+   Nearly half the glass was empty below a dashboard.
+
+   The rows stretch instead. `grid-auto-rows:minmax(0,1fr)` divides the spare height
+   between the rows that exist rather than inventing content to fill it -- the tiles keep
+   their text top-aligned, which is what an instrument panel should look like anyway.
+
+   `display:flex; flex-direction:column` on the wrap, NOT `display:grid`. The note at
+   ~line 1758 records what happened when someone gridded this wrap: the board went from
+   1,043px to 3,553px tall because the grid put it in a narrow column. A column flexbox
+   leaves every child full width, which is the property that was actually wanted there.
+
+   Two details in here are load-bearing and were both found by measuring, not by reading:
+
+   `flex:1 1 auto; min-height:0` on the wrap, NOT `min-height:100%`. `100%` of the panel plus
+   the wrap's own padding is taller than the panel, so the first version overflowed by exactly
+   that much wherever the fluid type had already used up the slack -- 50px on the front page's
+   console tab at 2200x1000, 37px at 2100x1000, 10px at 2200x1040. Making the wrap a flex child
+   of the panel bounds it by the panel instead of by a percentage.
+
+   `grid-auto-rows:minmax(min-content,1fr)`, NOT `minmax(0,1fr)`. With a `0` floor the rows are
+   allowed to shrink below their own content when the panel is short, which clips readings --
+   the same class of loss as `text-overflow:ellipsis`, which this file bans. With a `min-content`
+   floor the rows grow into spare height when it exists and fall back to their natural size when
+   it does not, so the worst case is the behaviour before this block, never worse.
+
+   Gated on min-height:1000px as well as min-width, so it can only apply where the spare
+   height being divided up is real. Measured after: the board goes 383px -> 943px at
+   2560x1440 and the panel does not scroll at 2560x1440, 2560x1200, 2400x1000, 2200x1000 or
+   2000x1000. `tests/frontend.mjs` asserts the one-screen fit at four viewports, all of
+   which are under 2000px wide, so this block cannot reach them.
+
+   NEGATIVE RESULT, do not re-add: widening the columns here to `minmax(300px,1fr)` -- the
+   obvious companion change, and the same number the 1700px tier rejected -- costs height
+   instead of using it. At 2000-2200px wide the fluid type above makes 300px tiles fit only
+   6 across instead of 8-9, so the board gains rows faster than the tiles lose wrapped
+   lines: measured 55px of panel overflow at 2000x1000, 81px at 2200x1000, 41px even at
+   2200x1040. Eleven narrow columns that fit beat eight wide ones that scroll. */
+@media (min-width:2000px) and (min-height:1000px){
+  /* `:not([hidden])` IS REQUIRED, and leaving it off is a front-page-breaking bug. The
+     one-screen front page keeps all four sections in one document and hides three of them
+     with the `hidden` attribute; `[hidden]{display:none}` is a UA rule, so any author
+     `display:` on a class selector beats it. Without the guard, `#console` and `#more`
+     stayed laid out while hidden and the visible tab was squeezed into what was left:
+     measured `#hero` at 425px of a 1440px window with 260px of overflow, and 465px of
+     overflow on the rack tab. The standalone pages show nothing wrong because they only
+     ever contain their own section, so this only reproduces on `/index.html`. */
+  html.ns #console:not([hidden]), html.ns #more:not([hidden]){display:flex; flex-direction:column}
+  html.ns #console > .wrap, html.ns #more > .wrap{
+    display:flex; flex-direction:column; flex:1 1 auto; min-height:0;
+  }
+  html.ns #console .console, html.ns #more .cards{
+    flex:1 1 auto; min-height:0; grid-auto-rows:minmax(min-content,1fr);
+  }
+}
+
+/* ==================================================================================
+   DEPTH AND MOTION
+   ==================================================================================
+   Garrett, after reading a competitor's developer-preview page: "it wasnt the text of
+   [that harness] i loved it was the look and feel of the buttons, wallpaper etc. Integrate
+   this into symoneural while keeping our core", and "the website really felt alive; i want
+   symoneural.com to be like this". The bracketed words replace the vendor's name, which he
+   used and this file may not: everything here is served verbatim and unminified, so a
+   comment is as public as a heading. Brackets rather than a deletion because a quotation
+   edited without saying so is a quotation misreported -- the saved copy is in `references/`
+   and that is where the name still lives.
+
+   What that page actually does, read out of the saved copy and written down as values
+   rather than as an impression:
+
+     - surfaces are white-alpha over a near-black page, not solid greys. Their ladder ran
+       .06 / .04 / .02 / .015 with a .12 hairline over a #0a0a0a page.
+     - one blur figure, 12px, behind eight glass surfaces.
+     - a radius family -- pill / card / panel / media / small -- and no ad-hoc numbers.
+     - four button families, one of which is translucent white glass rather than a fill.
+     - a reveal built from opacity + translateY + blur, ~0.8s ease-out, fill `backwards`.
+     - a hover lift of translateY(-4px).
+     - and the important negative: `transition:` appears 28 times in their stylesheet and
+       `animation:` twice. Almost none of the aliveness is a looping animation; it is
+       hover and state transition, plus one reveal on arrival. This block is built the
+       same way round, which is also the cheap way round on a page that is already
+       driving four live indicators off @keyframes pulse.
+
+   NOTHING WAS COPIED. Not a declaration, not a selector, not a font file. Their primary
+   faces are self-hosted Host Grotesk / DM Sans / Fragment Mono / Montserrat; `SF Pro` and
+   `San Francisco` appear zero times, and Apple's names occur only as fallbacks inside a
+   font stack -- which is exactly where `-apple-system` has always sat in our own body
+   rule. Garrett's caution was worth raising and the answer is that there is nothing to be
+   careful about here, because this block adds no font file and no script at all. The
+   no-new-dependencies rule would have settled it regardless.
+
+   THREE CONSTRAINTS THIS BLOCK OBEYS, and they are the reason it is additive:
+
+   1. No eighth font size, and no raw px font-size. The scale above says every size in
+      this file references one of seven; `apps/test_site_css.py` now enforces that by
+      parsing this file, so chasing their much larger display type would fail a test
+      rather than pass a review.
+   2. No retrofit of measured layout. The spacing tokens below are used ONLY by rules in
+      this block and by new contexts. The tail of this file records the 2000px negative
+      result and the one-screen fit that tests/frontend.mjs asserts at four viewports;
+      widening existing padding to match somebody else's 80/120/160 ladder is how that
+      gets broken silently.
+   3. The wallpaper is a `background-image` on `body`, not a pseudo-element at negative
+      z-index. `.units` already carries `z-index:3` and the one-screen front page stacks
+      four sections in one document -- a full-viewport ::before behind that is where you
+      get either an invisible layer or a rectangle that eats clicks, and a click that
+      stops working does not show up as a test failure.
+
+   Baseline before this block: tests/frontend.mjs 43/43 at 633f72f. */
+
+:root{
+  /* The surface ladder. Alphas of --fg over --bg rather than new solid hexes, so a card
+     laid over the wallpaper gradients below picks the wallpaper up instead of stamping a
+     grey rectangle on top of it. That single property -- surfaces that transmit what is
+     behind them -- is most of what reads as depth. */
+  --sf1: rgba(242,246,243,.055);
+  --sf2: rgba(242,246,243,.038);
+  --sf3: rgba(242,246,243,.022);
+  --sf4: rgba(242,246,243,.014);
+  --sfline: rgba(242,246,243,.11);
+  --glass-blur: 12px;
+
+  /* The radius family. These are not new numbers: 999px, 14px, 10px, 8px and 5px are all
+     already in use here (pill, card/metric/panel, mod, media, code). Naming them is what
+     stops the sixth one from being invented -- this file had a `border-radius:879.1px`
+     on a.live, which is a pill radius arrived at by accident. */
+  --r-pill: 999px;
+  --r-card: 14px;
+  --r-panel: 10px;
+  --r-media: 8px;
+  --r-sm: 5px;
+
+  /* Motion. One easing curve and three durations, so hover states across the site settle
+     at the same speed instead of each rule picking its own .12/.14/.16. */
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --dur1: .13s;
+  --dur2: .2s;
+  --dur3: .34s;
+  --lift: -4px;
+
+  /* Elevation. Two shadows plus an accent glow. The glow is on the primary button only;
+     a green halo on every raised surface is a lava lamp, not an instrument. */
+  --el1: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.28);
+  --el2: 0 2px 4px rgba(0,0,0,.4), 0 14px 38px rgba(0,0,0,.42);
+  --glow: 0 6px 20px rgba(46,224,138,.22);
+
+  /* Spacing for new contexts only -- see constraint 2 above. */
+  --sp3: 12px;
+  --sp4: 18px;
+  --sp5: 26px;
+  --sp6: 40px;
+  --sp7: 64px;
+  --sp8: 96px;
+}
+
+/* ---------- the wallpaper ----------
+   Three fixed radial fields in the two colours the site already owns, at alphas between
+   .028 and .055 -- low enough that no text sits on a gradient edge, high enough that the
+   page stops being a flat #0e100f rectangle. `radial-gradient` is used six times above
+   already, so this needs no new machinery and no new dependency.
+
+   Deliberately STATIC. The obvious next move is animating background-position for drift,
+   and with `background-attachment:fixed` that repaints the whole viewport every frame on
+   a page that is simultaneously running the stage LED, the streaming caret, the nav badge
+   and the rack lamps off @keyframes pulse. Not measured as a problem here, but not
+   measured as free either, and a slow drift nobody asked for is not worth the risk on the
+   one surface that every page loads. If it ever gets added, it gets added with a frame
+   measurement attached. */
+body{
+  background-image:
+    radial-gradient(1100px 620px at 82% -10%, rgba(46,224,138,.055), transparent 68%),
+    radial-gradient(860px 520px at 6% 2%,    rgba(255,171,61,.028), transparent 66%),
+    radial-gradient(1400px 900px at 50% 116%, rgba(46,224,138,.032), transparent 70%);
+  background-attachment:fixed;
+  background-repeat:no-repeat;
+  /* Stops the scroll chaining and the rubber-band overscroll that makes a dark page flash
+     the browser's own background at the top and bottom of a fling. */
+  overscroll-behavior:none;
+}
+
+/* ---------- glass surfaces ----------
+   Applied to .card, .metric and .panel -- the three content surfaces -- and NOT to .unit
+   or .mod. Those two are the rack instruments: they carry measured gradients, an inset
+   top highlight and a corner-bracket treatment, tests/frontend.mjs measures them, and
+   they are supposed to read as hardware bolted to a chassis rather than as glass floating
+   over it. Keeping that distinction is what "keeping our core" means here.
+
+   Inside @supports, because without backdrop-filter a .055 white fill over the wallpaper
+   is a washed-out card rather than a frosted one. Where the filter is unavailable the
+   solid var(--panel) rules above stand untouched. */
+@supports (backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px)){
+  .card, .metric{
+    background:var(--sf2);
+    border-color:var(--sfline);
+    -webkit-backdrop-filter:blur(var(--glass-blur));
+    backdrop-filter:blur(var(--glass-blur));
+    box-shadow:var(--el1);
+  }
+  .panel{
+    background:var(--sf3);
+    border-color:var(--sfline);
+    -webkit-backdrop-filter:blur(var(--glass-blur));
+    backdrop-filter:blur(var(--glass-blur));
+  }
+  /* `.cards .card` is the receipts-grid card and it is scoped to its container on purpose
+     -- the comment above that rule records it as the fourth time a bare class name was
+     defined twice here and ate the first definition. So it needs its own entry at matching
+     specificity: a bare `.card` rule loses to it, which is how the glass silently skipped
+     every card on the front page in the first cut of this block. Verified with
+     CSS.getMatchedStylesForNode rather than by reading, because reading is what missed it.
+
+     It keeps a GRADIENT where the general card is flat, so the two stay visually distinct
+     -- tests/frontend.mjs asserts that a .card outside the receipts grid keeps its own
+     styling, and "they both went glass and became the same object" is exactly the
+     regression that test exists to catch. Lighter at the top, which is the direction light
+     comes from, and the reason a translucent surface reads as a pane rather than a hole. */
+  .cards .card{
+    background:linear-gradient(180deg, var(--sf1), var(--sf4));
+    border-color:var(--sfline);
+    -webkit-backdrop-filter:blur(var(--glass-blur));
+    backdrop-filter:blur(var(--glass-blur));
+    box-shadow:var(--el1);
+  }
+  /* Same specificity trap one level down: `.cards .card:hover` sets its own solid gradient,
+     so without this entry the glass disappears at the moment the pointer is on it. Brighter
+     at the top on hover, not a different material. The transform is deliberately NOT
+     touched here -- that grid is four columns of dense cards tuned at -2px, and --lift's
+     -4px belongs to the roomier general card. */
+  .cards .card:hover{
+    background:linear-gradient(180deg, rgba(242,246,243,.085), var(--sf3));
+    box-shadow:var(--el2);
+  }
+}
+
+/* The hover lift. -4px is their figure and it is the right one for a card: far enough to
+   read as a lift, short enough that the pointer does not fall off the element it just
+   raised. `transform` and `box-shadow` only -- no margin, no top -- so nothing below the
+   card moves and no layout is invalidated. */
+.card{transition:border-color var(--dur1) var(--ease), transform var(--dur2) var(--ease), box-shadow var(--dur2) var(--ease), background var(--dur2) var(--ease)}
+.card:hover{transform:translateY(var(--lift)); box-shadow:var(--el2); background:var(--sf1)}
+@media (prefers-reduced-motion:reduce){
+  .card{transition:border-color var(--dur1) var(--ease), background var(--dur2) var(--ease)}
+  .card:hover{transform:none}
+}
+
+/* ---------- the four button families ----------
+   .cta            primary   -- accent fill, unchanged, plus the glow and a press state
+   .cta.ghost      secondary -- outline, unchanged, plus the transition
+   .cta.glass      glass     -- translucent white over the wallpaper, the family we did
+                                not have, and the one that made their page look expensive
+   .cta.bare       quiet     -- no border, no fill until hover; for the third action in a
+                                row where a third outlined button would be noise
+
+   The base .cta above already carries the accent fill, the pill radius and the -1px
+   hover. This raises the lift to -2px and adds the glow. -2px not -4px: the lift has to
+   scale with the object, and a 34px-tall pill rising 4px reads as a jump. */
+.cta{transition:transform var(--dur1) var(--ease), background var(--dur1) var(--ease), border-color var(--dur1) var(--ease), box-shadow var(--dur2) var(--ease), color var(--dur1) var(--ease)}
+.cta:hover{transform:translateY(-2px); box-shadow:var(--glow)}
+.cta:active{transform:translateY(0); box-shadow:none}
+.cta.ghost:hover{box-shadow:var(--el1)}
+
+.cta.glass{
+  background:var(--sfline); color:var(--fg); border-color:rgba(242,246,243,.16);
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  backdrop-filter:blur(var(--glass-blur));
+}
+.cta.glass:hover{background:rgba(242,246,243,.17); border-color:rgba(242,246,243,.3); box-shadow:var(--el2)}
+
+.cta.bare{background:transparent; color:var(--dim); border-color:transparent}
+.cta.bare:hover{background:var(--sf3); color:var(--fg); box-shadow:none}
+
+@media (prefers-reduced-motion:reduce){
+  .cta:hover, .cta:active{transform:none}
+}
+
+/* ---------- the reveal ----------
+   opacity + translateY + blur, staggered across the four hero children that exist on
+   every marketing page. `backwards` so the first frame is the start state rather than a
+   flash of the finished layout, and the whole sequence is done in 0.62s -- short, because
+   a hero that takes most of a second to assemble is a hero you wait for.
+
+   Scoped to `.hero >` deliberately. A generic .reveal utility applied down the page needs
+   a scroll observer to fire at the right time, which is a script, which is a dependency.
+   The arrival animation is the part that carries the feeling; the rest of the page gets
+   its life from hover states, exactly as theirs does. */
+@keyframes reveal{
+  from{opacity:0; transform:translateY(10px); filter:blur(6px)}
+  to  {opacity:1; transform:none;             filter:blur(0)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .hero .eyebrow,
+  .hero h1,
+  .hero .lede,
+  .hero .actions{animation:reveal .5s var(--ease) backwards}
+  .hero h1{animation-delay:.04s}
+  .hero .lede{animation-delay:.08s}
+  .hero .actions{animation-delay:.12s}
+}
+
+/* ---------- the live ring ----------
+   a.live is the one element on the site that is asserting, in words, that something is
+   running right now. It had a pulsing dot; it now has a border that is actually going
+   round, which is the only looping animation this block adds.
+
+   Mechanically: a conic-gradient background on the pill, with a ::before inset by 1px
+   painting the interior back over it, leaving the gradient visible as a 1px ring. The
+   angle is a registered custom property, because an unregistered one is a token string
+   and cannot be interpolated -- animating it would snap 0deg to 360deg at the end. The
+   @property rule sits at the top level here, NOT inside the @media below, which is where
+   it would be silently ignored.
+
+   `isolation:isolate` is load-bearing. Without it the z-index:-1 pseudo-element escapes
+   into whatever ancestor stacking context it finds -- the sticky header at z-index:20 on
+   most pages -- and paints behind that instead of behind the pill, which loses the
+   interior fill and turns the badge into a solid conic blob. With it, negative z-index is
+   bounded by the badge.
+
+   Both a.live and a.live:hover are redeclared together. The hover rule above sets
+   `background:rgba(46,224,138,.2)` at higher specificity, so setting the conic on the
+   base selector alone would make the ring vanish on hover -- the exact state where the
+   thing is being looked at. Hover brightens the interior instead. */
+@property --ring-angle{syntax:"<angle>"; inherits:false; initial-value:0deg}
+@supports (background:conic-gradient(from 90deg,#000,#fff)){
+  a.live, a.live:hover{
+    position:relative; isolation:isolate;
+    border-radius:var(--r-pill); border-color:rgba(46,224,138,.22);
+    background:conic-gradient(from var(--ring-angle),
+      rgba(46,224,138,.16) 0deg 210deg,
+      rgba(46,224,138,.95) 300deg,
+      rgba(46,224,138,.16) 360deg);
+  }
+  a.live::before{
+    content:""; position:absolute; inset:1px; z-index:-1;
+    border-radius:inherit; background:#131b16;
+    transition:background var(--dur2) var(--ease);
+  }
+  a.live:hover::before{background:#17251d}
+  @media (prefers-reduced-motion:no-preference){
+    a.live{animation:ring 5.5s linear infinite}
+  }
+}
+@keyframes ring{to{--ring-angle:360deg}}
+
+/* ---------- focus, and the two remaining transitions ----------
+   The focus ring above is `2px solid var(--accent)` with a 4px border-radius, which on a
+   pill button draws a square around a round thing. Matching the radius costs one line and
+   is the difference between a considered surface and a stylesheet with a keyboard user
+   nobody looked at. */
+.cta:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--r-pill)}
+.navlink{transition:color var(--dur1) var(--ease), background var(--dur1) var(--ease)}
+
+/* ---------- the same surface on a phone, which is not the same problem ----------
+   Garrett: "i noticed on the mobile browser [that harness]'s backdrop isnt 'alive' i would
+   like ours to work better when loading in mobile app browser". Bracketed for the reason
+   given in DEPTH AND MOTION above: the name he used is not one this file may ship.
+
+   That observation is correct and the cause is `background-attachment:fixed`, which is the
+   one declaration in the wallpaper above that phones do not honour the way desktops do.
+   iOS Safari -- and every in-app webview built on it, which is what "mobile app browser"
+   means in practice -- resolves a fixed background against the DOCUMENT box rather than
+   the viewport. On a 6,000px-tall page that stretches a 620px-tall gradient field over
+   6,000px, so what should be a soft glow behind the hero becomes a change of about one
+   value step across the whole screen: indistinguishable from a flat background. Android
+   Chrome honours it but pays for it, repainting a full-viewport composited layer on a
+   scroll that is already the least smooth thing a phone does.
+
+   So on touch the wallpaper is rebuilt rather than merely re-attached:
+
+     - `background-attachment:scroll`, so the phone is doing the thing it is good at.
+     - the two radial fields are sized in vw/vh and anchored to the TOP of the document.
+       That is deliberate and it is the literal answer to "when loading": the first
+       viewport is where the gradient is seen, and anchoring there means it is at full
+       strength exactly then instead of being averaged away down a long scroll.
+     - a third `linear-gradient` sized `100% 100%` covers the whole document height, so
+       scrolling past the hero fades into the flat page instead of falling off a visible
+       gradient edge.
+     - alphas are raised (.055 -> .075, .028 -> .042). A phone screen is smaller, usually
+       dimmer, and frequently outdoors; the desktop values measured as "barely there" on
+       purpose and on a phone that becomes "not there".
+
+   And two costs come down at the same time:
+
+     - `--glass-blur` drops 12px -> 8px for every glass surface at once, which is the
+       whole argument for having made it a token. backdrop-filter is the most expensive
+       declaration in this file and a phone renders the same card grid on a fraction of
+       the GPU.
+     - the hover lift is removed, because `:hover` on a touch screen fires on tap and then
+       STAYS applied until the next tap elsewhere. A card that silently rose 4px and stayed
+       there is not a hover state, it is a bug that looks like a rendering glitch.
+
+   `(hover:none) and (pointer:coarse)` rather than a width breakpoint, because this is a
+   question about the input device and the compositor, not about how wide the window is. A
+   1024px tablet has the phone's problem; a 500px desktop window does not. */
+@media (hover:none) and (pointer:coarse){
+  :root{--glass-blur:8px}
+  body{
+    background-attachment:scroll;
+    background-position:top center, top center, top center;
+    /* The third layer REPEATS, and that is the whole trick. With `scroll` attachment the
+       positioning area is the document, so a gradient sized in vh covers the top of a
+       6,000px page and nothing else -- measured on a 390x844 phone, the first cut lifted
+       the background from (14,16,15) to (28,34,30) at the top of the first screen and was
+       already back to exactly (14,16,15) by the middle of that same screen. Half of the
+       first viewport was the flat rectangle we were trying to get away from.
+
+       A 100vh band tiled down the page gives every screenful the same soft field without
+       a fixed layer and without a script. It is transparent at 0% AND at 100% so the tile
+       boundary has nothing to show -- a band that ended on a visible colour would draw a
+       horizontal seam every screen, which is worse than flat. */
+    background-repeat:no-repeat, no-repeat, repeat-y;
+    background-size:100vw 74vh, 100vw 58vh, 100% 100vh;
+    background-image:
+      radial-gradient(120vw 74vh at 86% 0%, rgba(46,224,138,.085), transparent 72%),
+      radial-gradient(104vw 58vh at 0% 10vh, rgba(255,171,61,.05), transparent 70%),
+      linear-gradient(180deg, transparent 0%, rgba(46,224,138,.032) 46%, rgba(255,171,61,.012) 78%, transparent 100%);
+  }
+  .card:hover{transform:none; box-shadow:var(--el1); background:var(--sf2)}
+  .cards .card:hover{transform:none}
+  .cta:hover{transform:none; box-shadow:none}
+  .cta:active{transform:translateY(1px)}
+}
+
+/* ==========================================================================
+   SYMON SAY NEWS -- the live headline bar along the bottom of every page
+   ==========================================================================
+   Garrett: "ESPN has a ticker on the bottom of their tv screens that everyone has always
+   loved and its really made their business thrive. I want a live ticker like this on the
+   symoneural website but instead of sports live fed news."
+
+   The markup does not exist in any HTML file. `site/ui.js` builds `#symonsaynews` at the
+   end of <body> only once /api/news/ticker has answered with at least one headline, so
+   with the surface off there is no element and none of this applies. Every selector below
+   is namespaced under that id for the reason written at line 1229: `.bar`, `.live` and
+   `.sub` have each been silently eaten in this file by a second definition of a bare
+   class name, five times, and a ticker introduces exactly the kind of generic names
+   (`.item`, `.head`, `.run`, `.lane`) that would make it six.
+
+   THE LAYOUT SPLITS ON `html.ns`, and that is the load-bearing decision here:
+
+     - Normal, scrolling pages: `position:fixed` at the bottom of the VIEWPORT, ESPN's
+       actual behaviour -- the crawl stays put while the page moves behind it. Document
+       height grows by the bar's height, via a padding-bottom on <body>, so the footer
+       credit is still reachable at the end of a scroll instead of living underneath it.
+
+     - The folded front page and the four section pages (`html.ns`: `height:100%`,
+       `overflow:hidden`, <body> a flex column): `position:static`, so the bar becomes the
+       last flex item and the open panel yields the height rather than being covered. A
+       fixed bar there would sit on top of a panel that cannot be scrolled out from under
+       it, and tests/frontend.mjs asserts those panels FIT -- covering content is not the
+       same as fitting it, and the fixed version would have passed while hiding a row.
+       The footer's vertical padding halves in that mode to pay most of the bar back; the
+       rack at 1301x740 has the tightest height budget on the site and it is measured, not
+       assumed -- see `each section has its own URL, carrying only itself, fitting one
+       screen` in tests/frontend.mjs.
+
+   Every font-size is a scale token (--t6/--t7), and the crawl is applied only inside
+   `prefers-reduced-motion:no-preference`; under `reduce` the window becomes horizontally
+   scrollable and the duplicate lane is dropped, so the headlines are all still reachable
+   by hand. Motion is removed, information is not. */
+:root{
+  --sn-h: 27px;      /* the bar's height, and the body padding that pays for it */
+  --sn-gap: 34px;    /* space between headlines -- ESPN's crawl is airy, not a word wall */
+}
+#symonsaynews{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  display:flex; align-items:stretch; height:var(--sn-h);
+  background:rgba(14,16,15,.92); border-top:1px solid var(--sfline);
+  box-shadow:var(--el1);
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  backdrop-filter:blur(var(--glass-blur));
+  /* `contain` here is not decoration: an animated 2x-width flex row inside a
+     full-viewport-wide fixed element is the one thing on this site that repaints on every
+     frame, and without it the browser has to consider the rest of the page for layout on
+     each tick. */
+  contain:layout paint;
+}
+html.sn-on:not(.ns) body{padding-bottom:var(--sn-h)}
+
+/* ---- the badge on the left ----
+   Fixed, never scrolling, and the only place the word "live" is allowed to appear -- and
+   only when the server said the newest headline is under six hours old. `sn-old` is what
+   ui.js sets otherwise, and it swaps the lamp for the actual age. */
+#symonsaynews .sn-brand{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px;
+  padding:0 10px 0 clamp(12px,2vw,26px);
+  font-size:var(--t7); font-weight:700; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--accent-ink); background:var(--accent);
+  white-space:nowrap;
+}
+#symonsaynews .sn-lamp{
+  width:6px; height:6px; border-radius:50%; background:var(--accent-ink);
+  text-decoration:none; display:block; flex:0 0 auto;
+}
+#symonsaynews.sn-old .sn-brand{color:var(--bg); background:var(--amber)}
+#symonsaynews .sn-age{
+  font-size:var(--t7); font-weight:600; letter-spacing:.04em; text-transform:none;
+  opacity:.72;
+}
+
+/* ---- the crawl ---- */
+#symonsaynews .sn-window{flex:1 1 auto; overflow:hidden; position:relative}
+#symonsaynews .sn-run{display:flex; width:max-content; height:100%; will-change:transform}
+#symonsaynews .sn-lane{display:flex; align-items:center; height:100%}
+#symonsaynews .sn-item{
+  display:inline-flex; align-items:center; gap:7px; flex:0 0 auto;
+  padding:0 calc(var(--sn-gap) / 2); height:100%;
+  text-decoration:none; color:var(--dim); white-space:nowrap;
+  transition:color var(--dur1) var(--ease), background var(--dur1) var(--ease);
+}
+#symonsaynews .sn-item:hover{color:var(--fg); background:var(--sf3)}
+#symonsaynews .sn-item:focus-visible{outline:2px solid var(--accent); outline-offset:-3px}
+#symonsaynews .sn-topic{
+  font-size:var(--t7); font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--accent); border:1px solid rgba(46,224,138,.28); border-radius:var(--r-sm);
+  padding:1px 5px; background:rgba(46,224,138,.07);
+}
+#symonsaynews .sn-src{
+  font-size:var(--t7); font-weight:600; color:var(--faint); letter-spacing:.02em;
+}
+/* No text-overflow:ellipsis anywhere here, per CLAUDE.md -- a headline is either shown
+   whole or it is not shown, and the crawl means length costs seconds rather than pixels. */
+#symonsaynews .sn-head{font-size:var(--t6); color:inherit}
+
+/* ---- dismiss ---- */
+#symonsaynews .sn-x{
+  flex:0 0 auto; width:26px; border:0; border-left:1px solid var(--sfline);
+  background:transparent; color:var(--faint); cursor:pointer;
+  font-size:var(--t4); line-height:1; padding:0;
+  transition:color var(--dur1) var(--ease), background var(--dur1) var(--ease);
+}
+#symonsaynews .sn-x:hover{color:var(--fg); background:var(--sf2)}
+#symonsaynews .sn-x:focus-visible{outline:2px solid var(--accent); outline-offset:-3px}
+
+/* -50% and not -100%: `.sn-run` holds the headlines TWICE, so half its width is one
+   full pass of the list. At -50% the second lane is sitting exactly where the first
+   started, and the jump back to 0 is invisible. -100% would blank the bar for a
+   whole screen width before wrapping. */
+@keyframes symonticker{from{transform:translateX(0)} to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:no-preference){
+  /* No duration here on purpose. ui.js measures the rendered width of one lane and sets
+     `animation-duration` inline so the crawl moves at a constant px/s whether there are
+     twelve headlines or thirty-six -- and if that measurement comes back 0 it sets
+     nothing, leaving the duration at its initial 0s, i.e. a still and readable bar rather
+     than one scrolling at a guessed rate. */
+  #symonsaynews .sn-run{animation:symonticker linear infinite}
+  /* Hovering stops the crawl. A headline you have to chase is a headline you do not read,
+     and this is the one interaction ESPN's bar is missing because a television has no
+     pointer. Focus stops it too, or a keyboard user tabbing into the bar is tabbing into
+     a moving target. */
+  #symonsaynews:hover .sn-run,
+  #symonsaynews:focus-within .sn-run{animation-play-state:paused}
+}
+@media (prefers-reduced-motion:reduce){
+  /* The information stays; only the motion goes. The second lane exists solely to make
+     the wrap seamless, so with no wrap it is duplicate content in the tab order. */
+  #symonsaynews .sn-window{overflow-x:auto}
+  #symonsaynews .sn-lane[aria-hidden="true"]{display:none}
+}
+
+/* ---- the folded layout: in flow, not on top ---- */
+html.ns #symonsaynews{position:static; flex:0 0 auto; box-shadow:none}
+
+/* WHERE THE 27px COMES FROM, since in this layout it has to come from somewhere.
+   A one-screen layout has no spare vertical pixels by construction -- measured at
+   1855x745 with no bar, all four panels report content == panel EXACTLY, zero slack. So
+   adding a bar without paying for it does not make a bar, it makes an overflow.
+
+   The footer pays 10px (its ns padding halves, 10px -> 5px) and the masthead pays the
+   rest. The other three panels pay nothing: the rack, the board and the receipts grid are
+   elastic and re-fit whatever height they are given -- measured, 567/567 at 1855x745 with
+   the bar in place, unchanged from 584/584 without it. The masthead is the one panel with
+   an incompressible floor: its `.mh-pitch` column is 543px of text and renders, so at
+   1855x745 it reported 579px of content in a 567px panel, a 12px overflow, and it was the
+   ONE failure of tests/frontend.mjs's `each section has its own URL... fitting one screen`
+   when the bar first went in.
+
+   18px -> 8px of block padding is 20px of headroom, and the measured result is 567/567 --
+   content exactly filling the panel, which is the same zero-slack state the other three
+   panels sit in and the same state the masthead itself was in before the bar existed
+   (584/584). It does not come back as visible slack because the masthead is elastic once
+   it fits: the two gutter renders take the room. It is spent on the panel that has room to
+   spend it -- the masthead centres itself with
+   `justify-content:safe center`, so the padding is breathing room around a centred block
+   rather than structure, and at every viewport where the panel is taller than the content
+   the centring puts the space back anyway.
+
+   Only when the bar is actually present. `sn-on` is set by ui.js after the endpoint
+   returns headlines, so with the news surface off -- the default -- the masthead keeps its
+   full 18px and this rule never applies. */
+html.ns.sn-on footer{padding:5px 0}
+html.ns.sn-on #hero:not([hidden]){padding-top:8px; padding-bottom:8px}
+
+@media (hover:none) and (pointer:coarse){
+  /* A phone has less width and a more expensive compositor. The gap between headlines
+     tightens, the badge gives back its outer margin, and the dismiss button grows to
+     something a thumb can actually hit -- 34px is still under the 44px touch target
+     Apple asks for, and it is as much as a 27px bar can give.
+
+     The two hover rules are removed rather than tuned, for the reason written at the top
+     of the touch block above: `:hover` on a touch screen fires on tap and STAYS applied
+     until the next tap elsewhere, so a tapped headline would keep its highlight while the
+     new page loaded. The crawl's pause-on-hover goes the same way; a phone pauses the bar
+     by tapping the headline, which navigates. */
+  :root{--sn-gap:22px}
+  #symonsaynews .sn-brand{padding:0 9px 0 12px}
+  #symonsaynews .sn-x{width:34px}
+  #symonsaynews .sn-item:hover{color:var(--dim); background:none}
+  #symonsaynews:hover .sn-run{animation-play-state:running}
+}

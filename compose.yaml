@@ -1,0 +1,58 @@
+name: symon-studio-local
+x-owner: &owner
+  com.symonsaysllc.studio: ${STUDIO_OWNER:?Use the Windows host controller}
+services:
+  network:
+    image: python:3.14.7-slim-trixie@sha256:7bf6c3111fe094f8ee1a1cbcdc63c4cfb345b0e3df42d5aa9a90b3b4b022ab6d
+    command: ["python", "-c", "import signal; signal.pause()"]
+    labels: *owner
+    ports: ["127.0.0.1:8765:8080"]
+  model:
+    build: {context: ., dockerfile: deploy/Dockerfile, target: engine}
+    network_mode: service:network
+    labels: *owner
+    volumes:
+      - type: bind
+        source: ${STUDIO_GGUF:?Use the Windows host controller}
+        target: /models/model.gguf
+        read_only: true
+        bind: {create_host_path: false}
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${STUDIO_GPU_UUID:?Select the verified RTX}"]
+              capabilities: [gpu]
+    stop_grace_period: 25s
+    healthcheck:
+      test: ["CMD","python","-m","runtime.container_model","--health"]
+      interval: 5s
+      timeout: 4s
+      retries: 5
+      start_period: 150s
+  api:
+    build: {context: ., dockerfile: deploy/Dockerfile, target: api}
+    network_mode: service:network
+    labels: *owner
+    depends_on: {model: {condition: service_healthy}}
+    volumes: ["studio_data:/var/lib/symon/data"]
+    secrets: [connector_key]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 6
+  web:
+    build: {context: ., dockerfile: deploy/Dockerfile, target: web}
+    profiles: [ingress]
+    network_mode: service:network
+    labels: *owner
+    depends_on: {api: {condition: service_healthy}}
+volumes:
+  studio_data: {}
+secrets:
+  connector_key:
+    file: ${STUDIO_KEY_FILE:?Use the Windows host controller}

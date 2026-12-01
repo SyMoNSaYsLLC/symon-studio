@@ -1,0 +1,167 @@
+"""Studio's loopback FastAPI boundary from the original bundle, extended for the web client."""
+import asyncio
+import json
+from pathlib import Path
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import ClientDisconnect
+from starlette.staticfiles import StaticFiles
+
+from connectors.client import Connectors, Vault, endpoint
+from runtime.config import ALIAS, HOST, ROOT, STUDIO_URL
+from .chat import generate
+from .store import Store
+
+MAX_JSON_BYTES = 32 * 1024
+
+
+async def read_body(request):
+    if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
+        raise HTTPException(415, "Use application/json.")
+    body = bytearray()
+    try:
+        async with asyncio.timeout(10):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_JSON_BYTES:
+                    raise HTTPException(413, "Request body is too large.")
+                body.extend(chunk)
+        data = json.loads(body)
+        if not isinstance(data, dict):
+            raise ValueError
+        return data
+    except (ValueError, UnicodeError, ClientDisconnect):
+        raise HTTPException(400, "Invalid JSON request.") from None
+    except TimeoutError:
+        raise HTTPException(408, "Request body timed out.") from None
+
+
+def create_app(process, evidence, *, store=None):
+    app = FastAPI(title="Symon Studio", openapi_url=None, docs_url=None, redoc_url=None)
+    store = store or Store()
+    links = Connectors(store)
+    generating = False
+    for row in store.connectors():
+        if row["status"] in {"Discovering", "Sign-in required"}:
+            store.status(row["id"], "Discovery interrupted. Select Discover tools.")
+
+    @app.middleware("http")
+    async def local_request_only(request: Request, call_next):
+        local = request.client and request.client.host == HOST
+        origin = request.headers.get("origin")
+        if not local or (origin is not None and origin != STUDIO_URL):
+            return JSONResponse({"detail": "Local Studio requests only."}, status_code=403)
+        response = await call_next(request)
+        response.headers.update({"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                                 "X-Content-Type-Options": "nosniff",
+                                 "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; "
+                                                            "object-src 'none'; base-uri 'none'; form-action 'self'"})
+        return response
+
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[HOST], www_redirect=False)
+
+    @app.get("/")
+    def index():
+        return FileResponse(ROOT / "web" / "index.html")
+
+    @app.get("/health")
+    def health():
+        alive = process.poll() is None
+        return JSONResponse({"status": "ready" if alive else "offline", "model": ALIAS,
+                             "gpu": evidence if alive else None}, status_code=200 if alive else 503)
+
+    @app.get("/v1/models")
+    def models():
+        return {"object": "list", "data": [{"object": "model", "id": ALIAS}] if process.poll() is None else []}
+
+    @app.get("/api/chats")
+    def chats():
+        return store.chats()
+
+    @app.get("/api/chats/{chat}")
+    def transcript(chat: str):
+        turns = []
+        for batch, events in store.turns(chat):
+            turns.append({"prompt": batch[0]["content"], "answer": batch[-1]["content"], "tools": events})
+        return turns
+
+    @app.get("/api/connectors")
+    async def list_connectors():
+        return [row | {"sign_in": links.signins[row["id"]][0] if row["id"] in links.signins else None}
+                for row in store.connectors()]
+
+    @app.post("/api/connectors")
+    async def add(request: Request):
+        data = await read_body(request)
+        try:
+            url = endpoint(data["url"].strip())
+        except (AttributeError, KeyError, ValueError):
+            raise HTTPException(422, "Enter an HTTPS MCP URL without credentials, query or fragment.") from None
+        token = data.get("token", "")
+        if not isinstance(token, str) or len(token) > 8192 or any(ord(c) < 33 or ord(c) > 126 for c in token):
+            raise HTTPException(422, "Invalid bearer token.")
+        cid = store.add(url)
+        if token:
+            Vault(store, cid).write("bearer", token)
+        links.start(cid)
+        return {"id": cid}
+
+    @app.post("/api/connectors/{cid}/discover")
+    async def discover(cid: str, request: Request):
+        await read_body(request)
+        if not store.get(cid):
+            raise HTTPException(404, "Unknown connector.")
+        links.start(cid)
+        return {"status": "Discovering"}
+
+    @app.post("/api/connectors/{cid}/enabled")
+    async def enable(cid: str, request: Request):
+        names = (await read_body(request)).get("names")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise HTTPException(422, "Select tools by name.")
+        try:
+            store.enable(cid, names)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return {"enabled": names}
+
+    @app.get("/auth/callback/{cid}")
+    async def callback(cid: str, request: Request):
+        query = request.query_params
+        if not links.callback(cid, query.get("code", ""), query.get("state", "")):
+            raise HTTPException(400, "This sign-in attempt expired or did not match.")
+        return RedirectResponse("/#connectors", status_code=303)
+
+    @app.post("/api/chat")
+    async def chat(request: Request):
+        nonlocal generating
+        data = await read_body(request)
+        prompt = data.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 8192:
+            raise HTTPException(422, "Enter a prompt of up to 8192 UTF-8 bytes.")
+        chat_id = data.get("chat") or uuid.uuid4().hex
+        if not isinstance(chat_id, str) or len(chat_id) != 32 or not all(c in "0123456789abcdef" for c in chat_id):
+            raise HTTPException(422, "Invalid conversation ID.")
+        if process.poll() is not None:
+            raise HTTPException(503, "Local GPU server stopped. Relaunch Studio.")
+        if generating:
+            raise HTTPException(409, "Another reply is in progress.")
+        generating = True
+
+        async def stream():
+            nonlocal generating
+            try:
+                async for event in generate(chat_id, prompt.strip(), store, links):
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+            except Exception as exc:
+                message = str(exc) if type(exc) is ValueError else "The local model request failed."
+                yield json.dumps({"kind": "error", "text": message}) + "\n"
+            finally:
+                generating = False
+
+        return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+    app.mount("/web", StaticFiles(directory=ROOT / "web"), name="web")
+    return app

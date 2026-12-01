@@ -1,0 +1,14 @@
+*
+!runtime/
+!runtime/*.py
+!studio_app/
+!studio_app/*.py
+!connectors/
+!connectors/*.py
+!web/
+!web/**
+!deploy/
+!deploy/*
+!requirements.lock
+!LICENSE
+**/__pycache__

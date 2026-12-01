@@ -1,0 +1,6 @@
+* text=auto eol=lf
+web/assets/* -text
+*.png binary
+LICENSE -text
+model_cards/LICENSE.txt -text
+model_cards/USAGE_POLICY.txt -text

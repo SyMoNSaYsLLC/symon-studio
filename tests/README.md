@@ -1,0 +1,29 @@
+# Verification
+
+From the checkout, run the offline regression checks with:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+These check GPU evidence parsing, URL validation, DPAPI encryption, OAuth callback state, enablement, revocation and fragmented model tool calls with an in-process fixture. They do not connect to Kalshi or generate a GPU reply.
+
+## Clean Windows acceptance
+
+Follow the root README in a fresh Git clone, including both downloads and launch. Open Studio, send a prompt, reload the saved conversation, add the Kalshi URL, and use one explicitly enabled read-only tool. Record the connector URL, actual discovery outcome, tool name and final streamed reply. If Kalshi is unavailable, use the separately named Microsoft Learn check in the root README.
+
+For a repeatable Edge UI check with a running Studio, use a second shell in the checkout:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright==1.65.3
+.\.venv\Scripts\python.exe tests\live_browser.py --visible
+```
+
+This creates real saved conversations, checks the actual page response for multiple model deltas, reloads history, adds the remote server through the form, enables a tool, and checks for a completed call plus the final answer. A reachable Kalshi server requires `--kalshi-tool NAME --prompt "…"` specifying a read-only discovered tool. The Microsoft Learn fallback is a real external request. Run against a fresh local Studio data store for a first-run proof. The launcher and server stay on loopback.
+
+Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote services, or browser interaction explicit and separate from test discovery.
+
+
+## Physical display check
+
+With the explicit native comparison running, `python -m tests.live_display` exercises AMD-only and exact original topology twice on the actual outputs, including a real GPU completion with the NVIDIA monitor off. It restores the initial layout before returning. This is a separate display check. Full Compose acceptance still requires `server`, `gaming`, `server`, real inference, GPU-release verification, and the browser flow against that stack.

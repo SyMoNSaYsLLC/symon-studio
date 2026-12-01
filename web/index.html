@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Symon Studio</title><link rel="icon" href="/web/assets/mark-32.png">
+  <link rel="stylesheet" href="/web/assets/symoneural.css"><link rel="stylesheet" href="/web/studio.css">
+  <script defer src="/web/studio.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <a class="logo" href="#chat"><img src="/web/assets/mark-64.png" alt=""><b>SyMo<i>NeuRaL</i></b></a>
+  <span class="studio-name">Symon Studio</span>
+  <span class="gpu-status" id="gpu">Checking GPU…</span>
+</div></header>
+<nav class="ns-tabs" aria-label="Studio"><div class="wrap ns-tabwrap">
+  <a class="ns-tab on" id="chat-tab" href="#chat">Chat</a>
+  <a class="ns-tab" id="links-tab" href="#connectors">Connectors</a>
+</div></nav>
+<main class="wrap workspace">
+<section id="chat-pane" class="cu" aria-label="Chat">
+  <aside class="cu-rail"><button id="new" class="cu-new">＋ New conversation</button>
+    <h2 class="cu-railhead">Saved conversations</h2><ul id="history" class="cu-hist"></ul>
+    <a class="rail-link" href="#connectors">Manage connectors ↗</a>
+  </aside>
+  <div class="cu-main">
+    <div id="welcome" class="studio-hero"><div><p class="cu-who">Local inference</p><h1>Start a conversation</h1>
+      <p>Chat with Symon on your GPU.</p></div></div>
+    <div id="transcript" class="cu-log" aria-label="Conversation"></div>
+    <form class="cu-composer" id="compose">
+      <label for="prompt" class="visually-hidden">Message Symon</label>
+      <textarea id="prompt" rows="3" placeholder="Message Symon…" required></textarea>
+      <div class="cu-tools"><a href="#connectors" id="tool-count">Manage tools</a>
+        <span class="cu-spacer"></span><span class="cu-model">symon-1.0-20b</span>
+        <button class="cu-send" id="send" aria-label="Send message" title="Send message">↑</button></div>
+    </form>
+    <p class="cu-hint" id="chat-status" role="status">Enter to send · Shift+Enter for a new line</p>
+  </div>
+</section>
+<section id="links-pane" hidden aria-label="Connectors">
+ <div class="connector-head"><div><p class="cu-who">Streamable HTTP MCP</p><h1>Connectors</h1>
+ <p>Choose the tools Symon can call from chat.</p></div></div>
+ <div class="connector-grid">
+ <form id="add" class="surface"><h2>Add connector</h2>
+ <label for="url">HTTPS server URL</label><input id="url" type="url" required value="https://symoneural.com/mcp/kalshi" spellcheck="false">
+ <details><summary>Bearer token (optional)</summary><label for="token">Server-issued access token</label>
+ <input id="token" type="password" autocomplete="off" spellcheck="false"></details>
+ <button class="cta">Add connector</button><p id="add-status" class="cu-hint" role="status"></p></form>
+ <div><h2 class="catalog-title">Your connectors</h2><div id="connectors"></div></div>
+ </div>
+</section></main>
+</body></html>
