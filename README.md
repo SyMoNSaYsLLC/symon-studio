@@ -2,6 +2,8 @@
 
 Run the SyMoNeuRaL chat interface on Windows with a local RTX 5070 Ti. Studio streams replies from `symon-1.0-20b`, saves conversations in SQLite, and can let the model use tools from HTTPS Streamable HTTP MCP connectors you enable.
 
+**Tested on the target PC:** native GPU chat, live Microsoft Learn MCP and both physical displays. Compose execution is blocked by unavailable WSL 2 virtualization. [Windows acceptance results](tests/WINDOWS-ACCEPTANCE.md)
+
 ## Windows setup
 
 The primary stack uses Docker Desktop's local `desktop-linux` context on WSL 2. The default inference image fetches the verified SyMoNeuRaL ELF runtime. The API/gateway and web UI run in separate services. Windows controls the monitor paths and the startup gate. [Source comparison and file-level attribution](SOURCE-REVIEW.md)
