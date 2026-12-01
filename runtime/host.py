@@ -209,9 +209,15 @@ def guard(session):
 
 
 def server():
-    prepare()
-    stack = Stack()
     previous = state()
+    try:
+        prepare()
+        stack = Stack()
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        if display.SAVE.exists():
+            display.atomic_json(MODE, previous | {"phase":"recovery"})
+            display.restore()
+        raise
     if previous.get("phase") == "server" and display.SAVE.exists():
         try:
             healthy = server_layout_ok() and request_json(STUDIO_PORT, "/health").get("gpu", {}).get("completion_verified")

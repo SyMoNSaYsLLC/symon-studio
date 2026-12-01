@@ -12,3 +12,6 @@
 !requirements.lock
 !LICENSE
 **/__pycache__
+
+!runtime/llama-LICENSE.txt
+!connectors/mcp-LICENSE.txt
