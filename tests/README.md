@@ -6,7 +6,7 @@ From the checkout, run the offline regression checks with:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-These check GPU evidence parsing, URL validation, DPAPI encryption, OAuth callback state, enablement, revocation and fragmented model tool calls with an in-process fixture. They do not connect to Kalshi or generate a GPU reply.
+These check GPU evidence parsing, URL validation, DPAPI encryption, an in-process MCP OAuth authorization-code exchange including PKCE and authenticated discovery/call, callback state, enablement, revocation and fragmented model tool calls with an in-process fixture. They do not connect to Kalshi or generate a GPU reply.
 
 ## Clean Windows acceptance
 

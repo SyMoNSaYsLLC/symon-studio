@@ -195,6 +195,9 @@ def guard(session):
             owner_alive = False
         expired = data["phase"] == "starting" and (not owner_alive or time.time() > data["deadline"])
         if expired or mismatch >= 4:
+            current = state()
+            if current.get("session") != session or current.get("phase") not in {"starting","server"}:
+                return
             # Restore visibility first if AMD disappears, even when Docker is stalled.
             display.atomic_json(MODE, data | {"phase":"recovery"})
             try:
