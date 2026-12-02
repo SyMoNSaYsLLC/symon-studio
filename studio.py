@@ -9,6 +9,11 @@ def main():
                                        "server", "gaming", "restore-display", "_guard"])
     cli.add_argument("session", nargs="?", help=argparse.SUPPRESS)
     args = cli.parse_args()
+    if args.action == "_guard":
+        if not args.session:
+            cli.error("_guard requires a session ID")
+    elif args.session is not None:
+        cli.error(f"{args.action} does not accept a positional argument")
     if sys.platform != "win32":
         cli.exit(2, "This CUDA profile requires Windows x64.\n")
     from runtime import download
@@ -17,7 +22,12 @@ def main():
     elif args.action == "download-runtime":
         download.runtime()
     elif args.action == "launch":
-        from runtime.config import STUDIO_URL
+        from runtime.config import BIN, STUDIO_URL
+
+        binary = BIN / "llama-server.exe"
+        if not binary.is_file():
+            cli.exit(1, f"Pinned Windows CUDA runtime is missing at {binary}. "
+                     "Run studio.py download-runtime before launching.\n")
         from runtime.launch import serving_model
         from studio_app.api import create_app
         from studio_app.server import serve
