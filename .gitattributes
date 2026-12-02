@@ -2,5 +2,6 @@
 web/assets/* -text
 *.png binary
 LICENSE -text
+services/kalshi-mcp/legal/LICENSE -text
 model_cards/LICENSE.txt -text
 model_cards/USAGE_POLICY.txt -text

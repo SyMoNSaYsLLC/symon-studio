@@ -19,3 +19,7 @@ __pycache__/
 /data/
 /runtime/bin/
 .pytest_cache/
+oauth.json
+oauth-store/
+caddy-data/
+*.p12

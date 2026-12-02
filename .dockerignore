@@ -9,6 +9,7 @@
 !web/**
 !deploy/
 !deploy/*
+deploy/kalshi/
 !requirements.lock
 !LICENSE
 **/__pycache__

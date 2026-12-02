@@ -1,0 +1,25 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+	storage file_system C:/ProgramData/KalshiBridge/caddy-data
+	log default {
+		exclude http.log.error http.log.access
+	}
+}
+
+https://symoneural.com {
+	tls {
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+	import routes.caddy
+
+	handle {
+		respond "Not Found" 404
+	}
+}

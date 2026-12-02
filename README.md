@@ -68,6 +68,8 @@ Send **Write one sentence about why GPU memory matters for local inference.** Wa
 
 ## Add a connector and call it
 
+The Kalshi server lives in this repository and runs as a separate Python process. Studio connects through its backend MCP client. The Windows loopback check starts a temporary Caddy and bridge, verifies OAuth discovery and denial of anonymous account reads, and exits. Public HTTPS and a signed-in Claude account read require a separate deployment. [Windows setup and cutover proposal](deploy/kalshi/windows/README.md) · [Integration results](tests/KALSHI-WINDOWS.md) · [Bridge source and tests](services/kalshi-mcp/README.md)
+
 1. Open **Connectors**. **Add connector** starts with `https://symoneural.com/mcp/kalshi`. Submit the URL. Studio initializes a real MCP session and lists its tools.
 2. If the server requests OAuth, select **Sign in** and complete the provider's consent screen. For a manually issued bearer token, expand **Bearer token** when adding the URL. The backend encrypts bearer tokens and OAuth client information. Compose uses a separately mounted Fernet key. The native comparison uses Windows DPAPI. Use the same URL to update a token.
 3. On a successful discovery, check one read-only tool. All tools start disabled. Ask for a lookup that needs that tool and name it in the prompt. The transcript shows **Calling**, then **Completed** or **Failed**, followed by the model's answer.
@@ -105,8 +107,9 @@ To override the model location, set `$env:SYMON_MODEL_DIR = 'D:\SymonModels'` in
 | [studio_app/](studio_app/README.md) | FastAPI boundary, streaming and SQLite conversations |
 | [runtime/](runtime/README.md) | Artifact pins, Windows launcher and GPU evidence |
 | [connectors/](connectors/README.md) | Remote MCP discovery, sign-in, permissions and dispatch |
+| [services/kalshi-mcp/](services/kalshi-mcp/README.md) | Per-user OAuth bridge, five read-only Kalshi tools, upstream tests and MIT license |
 | [model_cards/](model_cards/README.md) | Weight provenance and license notices |
-| [deploy/](deploy/README.md) | Digest-pinned images and loopback web ingress |
+| [deploy/](deploy/README.md) | Digest-pinned Studio images, loopback web ingress and Windows Kalshi service templates |
 | [tests/](tests/README.md) | Offline checks and live Windows acceptance |
 
 The supplied [Studio bundle](https://drive.google.com/file/d/1DyW-PyDlmkRkjsxiNcz_9daDOQJTQQEe/view) and [website backup](https://drive.google.com/drive/folders/1gOcl_65J_4csrJtUrlsJxH6bn7UJH72t) are the starting sources. Original revisions and file hashes are in [SOURCE-REVIEW.md](SOURCE-REVIEW.md).

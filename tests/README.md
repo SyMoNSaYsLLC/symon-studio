@@ -16,10 +16,12 @@ For a repeatable Edge UI check with a running Studio, use a second shell in the 
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install playwright==1.65.3
-.\.venv\Scripts\python.exe tests\live_browser.py --visible
+.\.venv\Scripts\python.exe tests\live_browser.py --visible --kalshi-tool search_markets --prompt "Use search_markets to find one market about inflation."
 ```
 
-This creates real saved conversations, checks the actual page response for multiple model deltas, reloads history, adds the remote server through the form, enables a tool, and checks for a completed call plus the final answer. A reachable Kalshi server requires `--kalshi-tool NAME --prompt "…"` specifying a read-only discovered tool. The Microsoft Learn fallback is a real external request. Run against a fresh local Studio data store for a first-run proof. The launcher and server stay on loopback.
+This creates real saved conversations, checks the actual page response for multiple model deltas, reloads history, adds the selected server through the form, enables a tool, and checks for a completed call plus the final answer. The Kalshi check fails if Kalshi is unavailable. Use `--microsoft-learn` by itself for a separately requested Microsoft Learn check. Run against a fresh local Studio data store for a first-run proof. The launcher and server stay on loopback.
+
+For the integrated Kalshi bridge and Caddy, use the [Windows loopback verification](../deploy/kalshi/windows/README.md). This exercises the real processes without signing in to a Kalshi account.
 
 Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote services, or browser interaction explicit and separate from test discovery.
 

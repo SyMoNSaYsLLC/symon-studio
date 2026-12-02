@@ -6,4 +6,4 @@ Discovery runs in the background so the Add connector screen can display a sign-
 
 Every newly discovered tool starts unchecked. Studio maps enabled tools to collision-resistant model function names and checks permission immediately before sending a call. Incoming result text/structured data goes to the model as tool output. Large results are shortened and marked.
 
-To extend the client, keep discovery, authorization and execution in this directory. Add a new remote URL in the UI and check it against the live server. Keep protocol fixtures under tests. The Kalshi service is external.
+To extend the client, keep discovery, authorization and execution in this directory. Add a new remote URL in the UI and check it against the live server. Keep protocol fixtures under tests. The [Kalshi server](../services/kalshi-mcp/README.md) runs in its own process with its own Python environment and OAuth store.

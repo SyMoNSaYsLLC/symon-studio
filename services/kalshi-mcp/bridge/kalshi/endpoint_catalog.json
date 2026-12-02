@@ -1,0 +1,4598 @@
+{
+  "AcceptBlockTradeProposal": {
+    "body_fields": [
+      "subaccount",
+      "subtrader_id"
+    ],
+    "method": "POST",
+    "parameters": {
+      "block_trade_proposal_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/block-trade-proposals/{block_trade_proposal_id}/accept",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "AcceptQuote": {
+    "body_fields": [
+      "accepted_side"
+    ],
+    "method": "PUT",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/quotes/{quote_id}/accept",
+    "required_body_fields": [
+      "accepted_side"
+    ],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "AcceptRFQBatch": {
+    "body_fields": [
+      "accepted_side",
+      "client_order_id",
+      "min_bids"
+    ],
+    "excluded": true,
+    "method": "PUT",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/accept",
+    "required_body_fields": [
+      "accepted_side",
+      "min_bids"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "accepted_side",
+        "quotes"
+      ]
+    }
+  },
+  "AcceptRFQQuote": {
+    "body_fields": [
+      "accepted_side"
+    ],
+    "method": "PUT",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}/quotes/{quote_id}/accept",
+    "required_body_fields": [
+      "accepted_side"
+    ],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "AmendOrderV2": {
+    "body_fields": [
+      "client_order_id",
+      "count",
+      "exchange_index",
+      "expiration_time",
+      "price",
+      "side",
+      "ticker",
+      "updated_client_order_id"
+    ],
+    "method": "POST",
+    "parameters": {
+      "order_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/events/orders/{order_id}/amend",
+    "required_body_fields": [
+      "count",
+      "price",
+      "side",
+      "ticker"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "average_fee_paid",
+        "average_fill_price",
+        "client_order_id",
+        "fill_count",
+        "order_id",
+        "remaining_count",
+        "ts_ms"
+      ]
+    }
+  },
+  "ApplySubaccountTransfer": {
+    "body_fields": [
+      "amount_cents",
+      "client_transfer_id",
+      "exchange_index",
+      "from_subaccount",
+      "to_subaccount"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/subaccounts/transfer",
+    "required_body_fields": [
+      "amount_cents",
+      "client_transfer_id",
+      "from_subaccount",
+      "to_subaccount"
+    ],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "BatchCancelOrdersV2": {
+    "body_fields": [
+      "orders"
+    ],
+    "method": "DELETE",
+    "parameters": {},
+    "path": "/portfolio/events/orders/batched",
+    "required_body_fields": [
+      "orders"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "orders"
+      ]
+    }
+  },
+  "BatchCreateOrdersV2": {
+    "body_fields": [
+      "orders"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/events/orders/batched",
+    "required_body_fields": [
+      "orders"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "orders"
+      ]
+    }
+  },
+  "BatchGetMarketCandlesticks": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "end_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "include_latest_before_start": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "market_tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "period_interval": {
+        "location": "query",
+        "minimum": 1,
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "start_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      }
+    },
+    "path": "/markets/candlesticks",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "markets"
+      ]
+    }
+  },
+  "CancelAllOrders": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/events/orders",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "CancelBlockTradeProposal": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "block_trade_proposal_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/block-trade-proposals/{block_trade_proposal_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "CancelOrderV2": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "market_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "order_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/events/orders/{order_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "client_order_id",
+        "order_id",
+        "reduced_by",
+        "ts_ms"
+      ]
+    }
+  },
+  "ConfirmQuote": {
+    "body_fields": [],
+    "method": "PUT",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/quotes/{quote_id}/confirm",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "ConfirmRFQBatchQuote": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "PUT",
+    "parameters": {
+      "batch_quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/quotes/{batch_quote_id}/confirm",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "ConfirmRFQQuote": {
+    "body_fields": [],
+    "method": "PUT",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}/quotes/{quote_id}/confirm",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "CreateApiKey": {
+    "body_fields": [
+      "fcm_subtrader_id",
+      "name",
+      "public_key",
+      "scopes",
+      "subaccount"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/api_keys",
+    "required_body_fields": [
+      "name",
+      "public_key"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "api_key_id",
+        "warning"
+      ]
+    }
+  },
+  "CreateConcertCancellationMarket": {
+    "body_fields": [
+      "cover",
+      "jambase_event_id",
+      "scheduled_date"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/concert_cancellation_markets",
+    "required_body_fields": [
+      "cover",
+      "jambase_event_id",
+      "scheduled_date"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "cover",
+        "created",
+        "event_ticker",
+        "market_ticker"
+      ]
+    }
+  },
+  "CreateFCMPositionTransfer": {
+    "body_fields": [
+      "market_ticker",
+      "position_centicount",
+      "price_centicents",
+      "source_subtrader_id",
+      "target_subtrader_id"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/fcm/positions/transfers",
+    "required_body_fields": [
+      "market_ticker",
+      "position_centicount",
+      "price_centicents",
+      "source_subtrader_id",
+      "target_subtrader_id"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "position_transfer_id"
+      ]
+    }
+  },
+  "CreateFCMSubtrader": {
+    "body_fields": [
+      "subtrader_suffix"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/fcm/subtraders",
+    "required_body_fields": [
+      "subtrader_suffix"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "subtrader_id"
+      ]
+    }
+  },
+  "CreateFlightDisruptionMarket": {
+    "body_fields": [
+      "arrival_airport",
+      "carrier",
+      "cover",
+      "delay_basis",
+      "delay_minutes",
+      "departure_airport",
+      "flight_number",
+      "scheduled_date"
+    ],
+    "excluded": true,
+    "method": "POST",
+    "parameters": {},
+    "path": "/flight_disruption_markets",
+    "required_body_fields": [
+      "arrival_airport",
+      "carrier",
+      "cover",
+      "departure_airport",
+      "flight_number",
+      "scheduled_date"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "cover",
+        "created",
+        "delay_basis",
+        "delay_minutes",
+        "event_ticker",
+        "market_ticker"
+      ]
+    }
+  },
+  "CreateMarketInMultivariateEventCollection": {
+    "body_fields": [
+      "selected_markets",
+      "with_market_payload"
+    ],
+    "method": "POST",
+    "parameters": {
+      "collection_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/multivariate_event_collections/{collection_ticker}",
+    "required_body_fields": [
+      "selected_markets"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "event_ticker",
+        "market",
+        "market_ticker"
+      ]
+    }
+  },
+  "CreateOrderGroup": {
+    "body_fields": [
+      "contracts_limit",
+      "contracts_limit_fp",
+      "exchange_index",
+      "subaccount"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/order_groups/create",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "201": [
+        "exchange_index",
+        "order_group_id",
+        "subaccount"
+      ]
+    }
+  },
+  "CreateOrderV2": {
+    "body_fields": [
+      "cancel_order_on_pause",
+      "client_order_id",
+      "count",
+      "exchange_index",
+      "expiration_time",
+      "order_group_id",
+      "post_only",
+      "price",
+      "reduce_only",
+      "self_trade_prevention_type",
+      "side",
+      "subaccount",
+      "ticker",
+      "time_in_force"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/events/orders",
+    "required_body_fields": [
+      "count",
+      "price",
+      "self_trade_prevention_type",
+      "side",
+      "ticker",
+      "time_in_force"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "average_fee_paid",
+        "average_fill_price",
+        "client_order_id",
+        "fill_count",
+        "order_id",
+        "remaining_count",
+        "ts_ms"
+      ]
+    }
+  },
+  "CreateOrderWithExitTrigger": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/events/orders/with_exit_trigger",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "201": [
+        "average_fee_paid",
+        "average_fill_price",
+        "client_order_id",
+        "fill_count",
+        "order_id",
+        "remaining_count",
+        "ts_ms"
+      ]
+    }
+  },
+  "CreateQuote": {
+    "body_fields": [
+      "no_bid",
+      "post_only",
+      "rest_remainder",
+      "rfq_id",
+      "subaccount",
+      "yes_bid"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/communications/quotes",
+    "required_body_fields": [
+      "no_bid",
+      "rest_remainder",
+      "rfq_id",
+      "yes_bid"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "id"
+      ]
+    }
+  },
+  "CreateRFQ": {
+    "body_fields": [
+      "contracts",
+      "contracts_fp",
+      "market_ticker",
+      "obscure_creator_id",
+      "replace_existing",
+      "rest_remainder",
+      "subaccount",
+      "subtrader_id",
+      "target_cost_centi_cents",
+      "target_cost_dollars",
+      "target_cost_excludes_fees"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/communications/rfqs",
+    "required_body_fields": [
+      "market_ticker",
+      "rest_remainder"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "id"
+      ]
+    }
+  },
+  "CreateRFQBatch": {
+    "body_fields": [
+      "children",
+      "client_batch_id",
+      "contracts_fp",
+      "mve_collection_ticker",
+      "obscure_creator_id",
+      "replace_existing",
+      "rest_remainder",
+      "subaccount",
+      "subtrader_id",
+      "target_cost_dollars",
+      "target_cost_excludes_fees"
+    ],
+    "excluded": true,
+    "method": "POST",
+    "parameters": {},
+    "path": "/communications/rfq_batches",
+    "required_body_fields": [
+      "children"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "rfq_batch"
+      ]
+    }
+  },
+  "CreateRFQBatchQuote": {
+    "body_fields": [
+      "post_only",
+      "quotes",
+      "rest_remainder",
+      "subaccount"
+    ],
+    "excluded": true,
+    "method": "POST",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/quotes",
+    "required_body_fields": [
+      "quotes",
+      "rest_remainder"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "id"
+      ]
+    }
+  },
+  "CreateSubaccount": {
+    "body_fields": [
+      "exchange_index"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/subaccounts",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "201": [
+        "subaccount_number"
+      ]
+    }
+  },
+  "CreateWeatherPointMarket": {
+    "body_fields": [
+      "cap_value",
+      "date",
+      "end_date",
+      "end_hour",
+      "floor_value",
+      "latitude",
+      "longitude",
+      "start_hour",
+      "strike_type",
+      "timezone",
+      "variable"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/weather_point_markets",
+    "required_body_fields": [
+      "date",
+      "end_hour",
+      "latitude",
+      "longitude",
+      "start_hour",
+      "strike_type",
+      "timezone",
+      "variable"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "created",
+        "event_ticker",
+        "latitude",
+        "longitude",
+        "market_ticker"
+      ]
+    }
+  },
+  "DecreaseOrderV2": {
+    "body_fields": [
+      "exchange_index",
+      "market_ticker",
+      "reduce_by",
+      "reduce_to"
+    ],
+    "method": "POST",
+    "parameters": {
+      "order_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/events/orders/{order_id}/decrease",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "client_order_id",
+        "order_id",
+        "remaining_count",
+        "ts_ms"
+      ]
+    }
+  },
+  "DeleteApiKey": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "api_key": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/api_keys/{api_key}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteEventContractExitTrigger": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "DELETE",
+    "parameters": {
+      "kind": {
+        "enum": [
+          "bracket"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/positions/{ticker}/exit_trigger",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteFCMEventContractDailyCap": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/fcm/subtraders/event_contract_daily_cap",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "DeleteOrderGroup": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "order_group_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups/{order_group_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "DeleteQuote": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/quotes/{quote_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteRFQ": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteRFQBatch": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "DELETE",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteRFQBatchQuote": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "DELETE",
+    "parameters": {
+      "batch_quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/quotes/{batch_quote_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "DeleteRFQQuote": {
+    "body_fields": [],
+    "method": "DELETE",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}/quotes/{quote_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "GenerateApiKey": {
+    "body_fields": [
+      "fcm_subtrader_id",
+      "key_type",
+      "name",
+      "scopes",
+      "subaccount"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/api_keys/generate",
+    "required_body_fields": [
+      "name"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "api_key_id",
+        "key_type",
+        "private_key",
+        "warning"
+      ]
+    }
+  },
+  "GetAccountApiLimits": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/account/limits",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "grants",
+        "read",
+        "usage_tier",
+        "write"
+      ]
+    }
+  },
+  "GetAccountApiUsageLevelVolumeProgress": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/account/api_usage_level/volume_progress",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "volume_progress"
+      ]
+    }
+  },
+  "GetAccountEndpointCosts": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/account/endpoint_costs",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "default_cost",
+        "endpoint_costs"
+      ]
+    }
+  },
+  "GetApiKeys": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "fcm_subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/api_keys",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "api_key_region_expiration_ts",
+        "api_keys"
+      ]
+    }
+  },
+  "GetBalance": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/balance",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "balance",
+        "balance_breakdown",
+        "balance_dollars",
+        "portfolio_value",
+        "updated_ts"
+      ]
+    }
+  },
+  "GetBlockTradeProposals": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 100,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "market_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/communications/block-trade-proposals",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "block_trade_proposals",
+        "cursor"
+      ]
+    }
+  },
+  "GetCommunicationsID": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/communications/id",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "communications_id"
+      ]
+    }
+  },
+  "GetConcertCancellationAvailability": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "date_from": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "date_to": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/concert_cancellation_markets/availability",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "covers",
+        "enabled",
+        "max_days_ahead",
+        "metros"
+      ]
+    }
+  },
+  "GetConcerts": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "date_from": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "date_to": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "metro_id": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "page": {
+        "location": "query",
+        "maximum": 20,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/concert_cancellation_markets/concerts",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "concerts",
+        "page",
+        "total_pages"
+      ]
+    }
+  },
+  "GetCreditHistory": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/credit_history",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "credits",
+        "cursor"
+      ]
+    }
+  },
+  "GetDeposits": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 500,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/deposits",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "deposits"
+      ]
+    }
+  },
+  "GetEvent": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "event_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "exclude_markets": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "with_nested_markets": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      }
+    },
+    "path": "/events/{event_ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "event",
+        "markets"
+      ]
+    }
+  },
+  "GetEventContractExitTriggers": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "kind": {
+        "enum": [
+          "bracket"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/positions/{ticker}/exit_trigger",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "exit_trigger",
+        "exit_triggers"
+      ]
+    }
+  },
+  "GetEventFeeChanges": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/events/fee_changes",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "event_fee_changes"
+      ]
+    }
+  },
+  "GetEventForecastPercentilesHistory": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "end_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "percentiles": {
+        "items": {
+          "maximum": 9999,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "location": "query",
+        "maxItems": 10,
+        "repeat": true,
+        "required": true,
+        "type": "array"
+      },
+      "period_interval": {
+        "enum": [
+          0,
+          1,
+          60,
+          1440
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "start_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/series/{series_ticker}/events/{ticker}/forecast_percentile_history",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "forecast_history"
+      ]
+    }
+  },
+  "GetEventLiveData": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "event_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "range": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/live_data/events/{event_ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "live_data"
+      ]
+    }
+  },
+  "GetEventMetadata": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "event_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/events/{event_ticker}/metadata",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "competition",
+        "competition_scope",
+        "featured_image_url",
+        "image_url",
+        "market_details",
+        "settlement_sources"
+      ]
+    }
+  },
+  "GetEvents": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 200,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_close_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_updated_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "unopened",
+          "open",
+          "closed",
+          "settled"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "with_milestones": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "with_nested_markets": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      }
+    },
+    "path": "/events",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "events",
+        "milestones"
+      ]
+    }
+  },
+  "GetExchangeSchedule": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/exchange/schedule",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "schedule"
+      ]
+    }
+  },
+  "GetExchangeStatus": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/exchange/status",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "exchange_active",
+        "exchange_estimated_resume_time",
+        "exchange_index_statuses",
+        "intra_exchange_transfers_active",
+        "trading_active"
+      ]
+    }
+  },
+  "GetFCMEventContractDailyCap": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/fcm/subtraders/event_contract_daily_cap",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cap_date",
+        "executed_utilization",
+        "limit",
+        "pending_order_utilization",
+        "resting_order_utilization",
+        "subtrader_id"
+      ]
+    }
+  },
+  "GetFCMFills": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/fcm/fills",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "fills"
+      ]
+    }
+  },
+  "GetFCMOrders": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "client_order_ids": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "resting",
+          "canceled",
+          "executed"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/fcm/orders",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "orders"
+      ]
+    }
+  },
+  "GetFCMPositions": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "count_filter": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "settlement_status": {
+        "enum": [
+          "all",
+          "unsettled",
+          "settled"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/fcm/positions",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "event_positions",
+        "market_positions"
+      ]
+    }
+  },
+  "GetFCMSubtraderBlockedCategories": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/fcm/subtraders/blocked_categories",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "categories"
+      ]
+    }
+  },
+  "GetFills": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "exchange_index": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "order_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/fills",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "fills"
+      ]
+    }
+  },
+  "GetFillsHistorical": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/historical/fills",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "fills"
+      ]
+    }
+  },
+  "GetFiltersForSports": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/search/filters_by_sport",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "filters_by_sports",
+        "sport_ordering"
+      ]
+    }
+  },
+  "GetFlightDisruptionAvailability": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {},
+    "path": "/flight_disruption_markets/availability",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "covers",
+        "delay_bases",
+        "delay_step_minutes",
+        "departure_countries",
+        "enabled",
+        "max_days_ahead",
+        "max_delay_minutes",
+        "min_lead_minutes"
+      ]
+    }
+  },
+  "GetFlights": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "carrier": {
+        "location": "query",
+        "maxLength": 2,
+        "minLength": 2,
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "date": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "flight_number": {
+        "location": "query",
+        "maxLength": 4,
+        "minLength": 1,
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/flight_disruption_markets/flights",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "flights"
+      ]
+    }
+  },
+  "GetGameStats": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "milestone_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/live_data/milestone/{milestone_id}/game_stats",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "pbp"
+      ]
+    }
+  },
+  "GetHistoricalCutoff": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/historical/cutoff",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "market_positions_last_updated_ts",
+        "market_settled_ts",
+        "orders_updated_ts",
+        "trades_created_ts"
+      ]
+    }
+  },
+  "GetHistoricalMarket": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/historical/markets/{ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "market"
+      ]
+    }
+  },
+  "GetHistoricalMarkets": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "mve_filter": {
+        "enum": [
+          "exclude"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/historical/markets",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "markets"
+      ]
+    }
+  },
+  "GetHistoricalOrders": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/historical/orders",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "orders"
+      ]
+    }
+  },
+  "GetHistoricalPositions": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/historical/positions",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "event_positions",
+        "market_positions"
+      ]
+    }
+  },
+  "GetIncentivePrograms": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "incentive_description": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 10000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "all",
+          "active",
+          "upcoming",
+          "closed",
+          "paid_out"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "type": {
+        "enum": [
+          "all",
+          "liquidity",
+          "volume",
+          "margin_maker_volume",
+          "margin_taker_volume"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/incentive_programs",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "incentive_programs",
+        "next_cursor"
+      ]
+    }
+  },
+  "GetIncentiveSchedules": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/incentive_schedules",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "schedules"
+      ]
+    }
+  },
+  "GetIntraExchangeInstanceTransfer": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "transfer_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/intra_exchange_instance_transfers/{transfer_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "transfer"
+      ]
+    }
+  },
+  "GetIntraExchangeInstanceTransfers": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 500,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/intra_exchange_instance_transfers",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "transfers"
+      ]
+    }
+  },
+  "GetLiveData": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "include_player_stats": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "milestone_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "type": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/live_data/{type}/milestone/{milestone_id}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "live_data"
+      ]
+    }
+  },
+  "GetLiveDataByMilestone": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "include_player_stats": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "milestone_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/live_data/milestone/{milestone_id}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "live_data"
+      ]
+    }
+  },
+  "GetLiveDatas": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "include_player_stats": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "milestone_ids": {
+        "items": {
+          "type": "string"
+        },
+        "location": "query",
+        "maxItems": 100,
+        "repeat": true,
+        "required": true,
+        "type": "array"
+      }
+    },
+    "path": "/live_data/batch",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "live_datas"
+      ]
+    }
+  },
+  "GetMarket": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/markets/{ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "market"
+      ]
+    }
+  },
+  "GetMarketCandlesticks": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "end_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "include_latest_before_start": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "period_interval": {
+        "enum": [
+          1,
+          60,
+          1440
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "start_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/series/{series_ticker}/markets/{ticker}/candlesticks",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "candlesticks",
+        "ticker"
+      ]
+    }
+  },
+  "GetMarketCandlesticksByEvent": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "end_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "period_interval": {
+        "enum": [
+          1,
+          60,
+          1440
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "start_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/series/{series_ticker}/events/{ticker}/candlesticks",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "adjusted_end_ts",
+        "market_candlesticks",
+        "market_tickers"
+      ]
+    }
+  },
+  "GetMarketCandlesticksHistorical": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "end_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "period_interval": {
+        "enum": [
+          1,
+          60,
+          1440
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "start_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/historical/markets/{ticker}/candlesticks",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "candlesticks",
+        "ticker"
+      ]
+    }
+  },
+  "GetMarketOrderbook": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "depth": {
+        "location": "query",
+        "maximum": 100,
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/markets/{ticker}/orderbook",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "orderbook_fp"
+      ]
+    }
+  },
+  "GetMarketOrderbooks": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "tickers": {
+        "items": {
+          "maxLength": 200,
+          "type": "string"
+        },
+        "location": "query",
+        "maxItems": 100,
+        "minItems": 1,
+        "repeat": true,
+        "required": true,
+        "type": "array"
+      }
+    },
+    "path": "/markets/orderbooks",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "orderbooks"
+      ]
+    }
+  },
+  "GetMarkets": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_close_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_created_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_settled_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_updated_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_close_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_created_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_settled_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_updated_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "mve_filter": {
+        "enum": [
+          "only",
+          "exclude"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "unopened",
+          "open",
+          "paused",
+          "closed",
+          "settled"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/markets",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "markets"
+      ]
+    }
+  },
+  "GetMilestone": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "milestone_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/milestones/{milestone_id}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "milestone"
+      ]
+    }
+  },
+  "GetMilestones": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "category": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "competition": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 500,
+        "minimum": 1,
+        "repeat": true,
+        "required": true,
+        "type": "integer"
+      },
+      "min_updated_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "minimum_start_date": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "related_event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "source_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "type": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/milestones",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "milestones"
+      ]
+    }
+  },
+  "GetMultivariateEventCollection": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "collection_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/multivariate_event_collections/{collection_ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "multivariate_contract"
+      ]
+    }
+  },
+  "GetMultivariateEventCollections": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "associated_event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 200,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "unopened",
+          "open",
+          "closed"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/multivariate_event_collections",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "multivariate_contracts"
+      ]
+    }
+  },
+  "GetMultivariateEvents": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "collection_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 200,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "with_nested_markets": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      }
+    },
+    "path": "/events/multivariate",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "events"
+      ]
+    }
+  },
+  "GetOrder": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "order_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/orders/{order_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "order"
+      ]
+    }
+  },
+  "GetOrderGroup": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "order_group_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups/{order_group_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "contracts_limit_fp",
+        "exchange_index",
+        "is_auto_cancel_enabled",
+        "orders"
+      ]
+    }
+  },
+  "GetOrderGroups": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "order_groups"
+      ]
+    }
+  },
+  "GetOrderQueuePosition": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "order_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/orders/{order_id}/queue_position",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "queue_position_fp"
+      ]
+    }
+  },
+  "GetOrderQueuePositions": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "market_tickers": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/orders/queue_positions",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "queue_positions"
+      ]
+    }
+  },
+  "GetOrders": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "exchange_index": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "status": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/orders",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "orders"
+      ]
+    }
+  },
+  "GetPortfolioRestingOrderTotalValue": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/portfolio/summary/total_resting_order_value",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "resting_order_value_breakdown",
+        "total_resting_order_value"
+      ]
+    }
+  },
+  "GetPositions": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "count_filter": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "exchange_index": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "settlement_status": {
+        "enum": [
+          "unsettled",
+          "settled",
+          "all"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "sort_by": {
+        "enum": [
+          "event_ticker"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/positions",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "event_positions",
+        "market_positions"
+      ]
+    }
+  },
+  "GetQuote": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/quotes/{quote_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "quote"
+      ]
+    }
+  },
+  "GetQuotes": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 500,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "quote_creator_user_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "rfq_creator_subtrader_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "rfq_creator_user_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "rfq_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "rfq_user_filter": {
+        "enum": [
+          "self"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "user_filter": {
+        "enum": [
+          "self"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/communications/quotes",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "quotes"
+      ]
+    }
+  },
+  "GetRFQ": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "rfq"
+      ]
+    }
+  },
+  "GetRFQBatch": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "rfq_batch"
+      ]
+    }
+  },
+  "GetRFQBatchBestQuotes": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/best_quotes",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "best_quotes"
+      ]
+    }
+  },
+  "GetRFQBatchQuotes": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "rfq_batch_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches/{rfq_batch_id}/quotes",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "batch_quotes"
+      ]
+    }
+  },
+  "GetRFQBatches": {
+    "body_fields": [],
+    "excluded": true,
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 20,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "open",
+          "accepted",
+          "closed"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "user_filter": {
+        "enum": [
+          "self"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfq_batches",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "rfq_batches"
+      ]
+    }
+  },
+  "GetRFQQuote": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "quote_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "rfq_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs/{rfq_id}/quotes/{quote_id}",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "quote"
+      ]
+    }
+  },
+  "GetRFQs": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "creator_user_id": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 100,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "market_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "status": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "user_filter": {
+        "enum": [
+          "self"
+        ],
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/communications/rfqs",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "rfqs"
+      ]
+    }
+  },
+  "GetSeries": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "include_volume": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "series_ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/series/{series_ticker}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "series"
+      ]
+    }
+  },
+  "GetSeriesFeeChanges": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "series_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "show_historical": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      }
+    },
+    "path": "/series/fee_changes",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "series_fee_change_arr"
+      ]
+    }
+  },
+  "GetSeriesList": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "category": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "include_product_metadata": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "include_volume": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "min_updated_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "tags": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/series",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "series"
+      ]
+    }
+  },
+  "GetSettlements": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "event_ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/settlements",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "settlements"
+      ]
+    }
+  },
+  "GetStructuredTarget": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "structured_target_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/structured_targets/{structured_target_id}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "structured_target"
+      ]
+    }
+  },
+  "GetStructuredTargets": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "competition": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "ids": {
+        "items": {
+          "type": "string"
+        },
+        "location": "query",
+        "maxItems": 2000,
+        "repeat": true,
+        "required": false,
+        "type": "array"
+      },
+      "page_size": {
+        "location": "query",
+        "maximum": 2000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "type": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/structured_targets",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "structured_targets"
+      ]
+    }
+  },
+  "GetSubaccountBalances": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/portfolio/subaccounts/balances",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "subaccount_balances"
+      ]
+    }
+  },
+  "GetSubaccountNetting": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/portfolio/subaccounts/netting",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "netting_configs"
+      ]
+    }
+  },
+  "GetSubaccountTransfers": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/subaccounts/transfers",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "transfers"
+      ]
+    }
+  },
+  "GetTagsForSeriesCategories": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/search/tags_by_categories",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "tags_by_categories"
+      ]
+    }
+  },
+  "GetTargetBalanceAllocation": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/portfolio/target_balance_allocation",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "allocations",
+        "resting_margin_reservation"
+      ]
+    }
+  },
+  "GetTrades": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "is_block_trade": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/markets/trades",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "trades"
+      ]
+    }
+  },
+  "GetTradesHistorical": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "is_block_trade": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 1000,
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "max_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "min_ts": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      }
+    },
+    "path": "/historical/trades",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "cursor",
+        "trades"
+      ]
+    }
+  },
+  "GetUserDataTimestamp": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/exchange/user_data_timestamp",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "as_of_time"
+      ]
+    }
+  },
+  "GetWeatherIndex": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "city": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "detailed": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "boolean"
+      },
+      "from": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "last_sec": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "to": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/live_data/weather/{city}",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "city",
+        "config_version",
+        "timeseries",
+        "units"
+      ]
+    }
+  },
+  "GetWeatherIndexCalibrations": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "city": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/live_data/weather/{city}/calibrations",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "calibrations",
+        "city",
+        "units"
+      ]
+    }
+  },
+  "GetWeatherPointAvailability": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/weather_point_markets/availability",
+    "required_body_fields": [],
+    "signed": false,
+    "success": {
+      "200": [
+        "domains",
+        "enabled",
+        "max_window_days",
+        "max_window_hours",
+        "variables"
+      ]
+    }
+  },
+  "GetWithdrawals": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "cursor": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "string"
+      },
+      "limit": {
+        "location": "query",
+        "maximum": 500,
+        "minimum": 1,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/withdrawals",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "cursor",
+        "withdrawals"
+      ]
+    }
+  },
+  "IntraExchangeInstanceTransfer": {
+    "body_fields": [
+      "amount",
+      "client_transfer_id",
+      "destination",
+      "destination_exchange_shard",
+      "destination_subaccount",
+      "source",
+      "source_exchange_shard",
+      "source_subaccount"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/intra_exchange_instance_transfer",
+    "required_body_fields": [
+      "amount",
+      "destination",
+      "source"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "transfer_id"
+      ]
+    }
+  },
+  "ListFCMSubtraders": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {},
+    "path": "/fcm/subtraders",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "subtraders"
+      ]
+    }
+  },
+  "ProposeBlockTrade": {
+    "body_fields": [
+      "buyer_subaccount",
+      "buyer_subtrader_id",
+      "buyer_user_id",
+      "centicount",
+      "expiration_ts",
+      "maker_side",
+      "market_ticker",
+      "price_centi_cents",
+      "seller_subaccount",
+      "seller_subtrader_id",
+      "seller_user_id"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/communications/block-trade-proposals",
+    "required_body_fields": [
+      "buyer_user_id",
+      "centicount",
+      "expiration_ts",
+      "maker_side",
+      "market_ticker",
+      "price_centi_cents",
+      "seller_user_id"
+    ],
+    "signed": true,
+    "success": {
+      "201": [
+        "block_trade_proposal_id"
+      ]
+    }
+  },
+  "RejectBlockTradeProposal": {
+    "body_fields": [],
+    "method": "POST",
+    "parameters": {
+      "block_trade_proposal_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/communications/block-trade-proposals/{block_trade_proposal_id}/reject",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "204": []
+    }
+  },
+  "ResetOrderGroup": {
+    "body_fields": [],
+    "method": "PUT",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "order_group_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups/{order_group_id}/reset",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "SearchConcerts": {
+    "body_fields": [],
+    "method": "GET",
+    "parameters": {
+      "q": {
+        "location": "query",
+        "maxLength": 80,
+        "minLength": 2,
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/concert_cancellation_markets/concerts/search",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "concerts"
+      ]
+    }
+  },
+  "SetEventContractExitTrigger": {
+    "body_fields": [
+      "kind",
+      "slippage",
+      "stop_loss_price",
+      "take_profit_price"
+    ],
+    "excluded": true,
+    "method": "PUT",
+    "parameters": {
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "ticker": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      }
+    },
+    "path": "/portfolio/positions/{ticker}/exit_trigger",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": [
+        "created_time",
+        "id",
+        "kind",
+        "side",
+        "slippage",
+        "status",
+        "status_reason",
+        "stop_loss_price",
+        "subaccount_number",
+        "take_profit_price",
+        "ticker",
+        "triggered_leg",
+        "triggered_order_id",
+        "updated_time"
+      ]
+    }
+  },
+  "SetTargetBalanceAllocation": {
+    "body_fields": [
+      "allocations",
+      "resting_margin_reservation"
+    ],
+    "method": "POST",
+    "parameters": {},
+    "path": "/portfolio/target_balance_allocation",
+    "required_body_fields": [
+      "allocations"
+    ],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "TriggerOrderGroup": {
+    "body_fields": [],
+    "method": "PUT",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "order_group_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups/{order_group_id}/trigger",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "UpdateFCMEventContractDailyCap": {
+    "body_fields": [
+      "limit",
+      "subtrader_id"
+    ],
+    "method": "PUT",
+    "parameters": {},
+    "path": "/fcm/subtraders/event_contract_daily_cap",
+    "required_body_fields": [
+      "limit",
+      "subtrader_id"
+    ],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "UpdateFCMSubtraderBlockedCategories": {
+    "body_fields": [
+      "blocked",
+      "category",
+      "subtrader_id"
+    ],
+    "method": "PUT",
+    "parameters": {},
+    "path": "/fcm/subtraders/blocked_categories",
+    "required_body_fields": [
+      "blocked",
+      "category",
+      "subtrader_id"
+    ],
+    "signed": true,
+    "success": {
+      "200": [
+        "categories"
+      ]
+    }
+  },
+  "UpdateOrderGroupLimit": {
+    "body_fields": [
+      "contracts_limit",
+      "contracts_limit_fp"
+    ],
+    "method": "PUT",
+    "parameters": {
+      "exchange_index": {
+        "location": "query",
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      },
+      "order_group_id": {
+        "location": "path",
+        "repeat": true,
+        "required": true,
+        "type": "string"
+      },
+      "subaccount": {
+        "location": "query",
+        "minimum": 0,
+        "repeat": true,
+        "required": false,
+        "type": "integer"
+      }
+    },
+    "path": "/portfolio/order_groups/{order_group_id}/limit",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "UpdateSubaccountNetting": {
+    "body_fields": [
+      "enabled",
+      "subaccount_number"
+    ],
+    "method": "PUT",
+    "parameters": {},
+    "path": "/portfolio/subaccounts/netting",
+    "required_body_fields": [
+      "enabled",
+      "subaccount_number"
+    ],
+    "signed": true,
+    "success": {
+      "200": []
+    }
+  },
+  "UpgradeAccountApiUsageLevel": {
+    "body_fields": [],
+    "method": "POST",
+    "parameters": {},
+    "path": "/account/api_usage_level/upgrade",
+    "required_body_fields": [],
+    "signed": true,
+    "success": {
+      "201": []
+    }
+  }
+}

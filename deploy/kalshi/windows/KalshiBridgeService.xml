@@ -1,0 +1,16 @@
+<service>
+  <id>KalshiBridge</id>
+  <name>Kalshi Bridge</name>
+  <description>Per-user Kalshi OAuth MCP bridge on Windows loopback</description>
+  <executable>C:\ProgramData\KalshiBridge\studio-release\services\kalshi-mcp\.venv\Scripts\python.exe</executable>
+  <arguments>-E -s -B -m bridge.windows_service</arguments>
+  <workingdirectory>C:\ProgramData\KalshiBridge\studio-release\services\kalshi-mcp</workingdirectory>
+  <env name="KALSHI_BRIDGE_SECRET_FILE" value="C:\ProgramData\KalshiBridge\secrets\oauth.json" />
+  <env name="KALSHI_BRIDGE_PORT" value="8787" />
+  <serviceaccount>
+    <domain>NT SERVICE</domain>
+    <user>KalshiBridge</user>
+  </serviceaccount>
+  <startmode>Manual</startmode>
+  <log mode="none" />
+</service>

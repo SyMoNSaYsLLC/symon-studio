@@ -1,0 +1,16 @@
+<service>
+  <id>KalshiCaddy</id>
+  <name>Kalshi Caddy</name>
+  <description>HTTPS proxy for the single Kalshi MCP connector</description>
+  <executable>C:\ProgramData\KalshiBridge\bin\caddy.exe</executable>
+  <arguments>run --config C:\ProgramData\KalshiBridge\studio-release\deploy\kalshi\windows\Caddyfile --adapter caddyfile</arguments>
+  <workingdirectory>C:\ProgramData\KalshiBridge</workingdirectory>
+  <env name="KALSHI_BRIDGE_PORT" value="8787" />
+  <depend>KalshiBridge</depend>
+  <serviceaccount>
+    <domain>NT SERVICE</domain>
+    <user>KalshiCaddy</user>
+  </serviceaccount>
+  <startmode>Manual</startmode>
+  <log mode="none" />
+</service>
