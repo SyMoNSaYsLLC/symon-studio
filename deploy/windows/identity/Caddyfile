@@ -1,0 +1,19 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+	storage file_system "{$SYMON_IDENTITY_CADDY_DATA}"
+	log default {
+		exclude http.log.error http.log.access
+	}
+}
+
+http://localhost:8792 {
+	bind 127.0.0.1
+	reverse_proxy 127.0.0.1:8791
+}
+
+http://:8792 {
+	bind 127.0.0.1
+	respond 404
+}
