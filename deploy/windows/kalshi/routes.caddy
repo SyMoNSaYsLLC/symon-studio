@@ -1,0 +1,7 @@
+@kalshi path /mcp/kalshi /mcp/kalshi/client.json /mcp/kalshi/authorize /mcp/kalshi/token /mcp/kalshi/register /mcp/kalshi/revoke /mcp/kalshi/auth/callback /mcp/kalshi/consent /.well-known/oauth-protected-resource/mcp/kalshi /.well-known/oauth-authorization-server/mcp/kalshi
+log_skip @kalshi
+handle @kalshi {
+	reverse_proxy 127.0.0.1:{$KALSHI_BRIDGE_PORT:8787} {
+		flush_interval -1
+	}
+}

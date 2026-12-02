@@ -5,10 +5,15 @@ import sys
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "prepare-host", "status",
+    cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "launch-images", "prepare-host", "status",
                                        "server", "gaming", "restore-display", "_guard"])
     cli.add_argument("session", nargs="?", help=argparse.SUPPRESS)
     args = cli.parse_args()
+    if args.action == "_guard":
+        if not args.session:
+            cli.error("_guard requires a session ID")
+    elif args.session is not None:
+        cli.error(f"{args.action} does not accept a positional argument")
     if sys.platform != "win32":
         cli.exit(2, "This CUDA profile requires Windows x64.\n")
     from runtime import download
@@ -16,8 +21,21 @@ def main():
         download.model()
     elif args.action == "download-runtime":
         download.runtime()
-    elif args.action == "launch":
+    elif args.action == "launch-images":
         from runtime.config import STUDIO_URL
+        from studio_app.api import create_app
+        from studio_app.images import ImageRuntime
+        from studio_app.server import serve
+
+        print(f"Open {STUDIO_URL}/#images · Ctrl+C to stop image mode", flush=True)
+        serve(create_app(None, None, images=ImageRuntime()))
+    elif args.action == "launch":
+        from runtime.config import BIN, STUDIO_URL
+
+        binary = BIN / "llama-server.exe"
+        if not binary.is_file():
+            cli.exit(1, f"Pinned Windows CUDA runtime is missing at {binary}. "
+                     "Run studio.py download-runtime before launching.\n")
         from runtime.launch import serving_model
         from studio_app.api import create_app
         from studio_app.server import serve

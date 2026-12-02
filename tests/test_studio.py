@@ -5,10 +5,29 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from connectors.client import ConnectorError, Connectors, Vault, endpoint
+from services.connectors.client import ConnectorError, Connectors, Vault, endpoint
+from runtime import download
+from runtime.config import BRANDED_MODEL_NAME, BRANDED_MODEL_SHA, MODEL_NAME, MODEL_SHA
 from runtime.gpu import Evidence, GPU
 from studio_app.chat import catalog, generate
 from studio_app.store import Store
+
+
+class ModelDownloadTests(unittest.TestCase):
+    def test_existing_models_use_their_launch_digest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for name, digest in ((BRANDED_MODEL_NAME.upper(), BRANDED_MODEL_SHA), (MODEL_NAME, MODEL_SHA)):
+                with self.subTest(name=name):
+                    model = Path(directory) / name
+                    model.touch()
+                    with (
+                        patch.object(download, "model_path", return_value=model),
+                        patch.object(download, "verify") as verify,
+                        patch.object(download, "fetch_range") as fetch_range,
+                    ):
+                        download.model()
+                    verify.assert_called_once_with(model, digest)
+                    fetch_range.assert_not_called()
 
 
 class LocalContracts(unittest.IsolatedAsyncioTestCase):

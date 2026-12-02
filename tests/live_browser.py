@@ -23,7 +23,7 @@ def submit(page, prompt):
     pieces = [e["text"] for e in events if e["kind"] == "text"]
     assert len(pieces) > 1, "Expected multiple streamed text deltas"
     expect(page.locator("#chat-status")).to_have_text("Saved on this PC")
-    print(f"{len(pieces)} text deltas; answer: {''.join(pieces)}", flush=True)
+    print(f"{len(pieces)} text deltas received", flush=True)
     return events
 
 
@@ -57,13 +57,11 @@ def run(args):
         page.get_by_role("button", name=first, exact=True).first.click()
         expect(page.locator(".cu-turn").last.locator(".cu-msg")).not_to_be_empty()
         page.get_by_role("link", name="Connectors", exact=True).click()
-        card, online = add(page, KALSHI)
-        if online and not args.kalshi_tool:
-            raise RuntimeError("Kalshi is available. Choose a read-only discovered tool with --kalshi-tool and --prompt.")
-        tool = args.kalshi_tool if online else "microsoft_docs_search"
+        endpoint = LEARN if args.microsoft_learn else KALSHI
+        card, online = add(page, endpoint)
         if not online:
-            card, online = add(page, LEARN)
-            assert online, "Independent Microsoft Learn endpoint unavailable"
+            raise RuntimeError(f"Connector discovery failed for {endpoint}.")
+        tool = "microsoft_docs_search" if args.microsoft_learn else args.kalshi_tool
         checkbox = card.get_by_role("checkbox", name=re.compile(r"^" + re.escape(tool) + r"\b"))
         checkbox.check()
         expect(checkbox).to_be_enabled()
@@ -81,7 +79,12 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--visible", action="store_true")
-    parser.add_argument("--kalshi-tool")
+    targets = parser.add_mutually_exclusive_group(required=True)
+    targets.add_argument("--kalshi-tool", choices=["search_markets", "get_market", "get_balance", "get_positions", "get_fills"])
+    targets.add_argument("--microsoft-learn", action="store_true", help="Run an independent Microsoft Learn check.")
     parser.add_argument("--prompt")
     parser.add_argument("--screenshot", type=Path)
-    run(parser.parse_args())
+    args = parser.parse_args()
+    if args.kalshi_tool and not args.prompt:
+        parser.error("--kalshi-tool requires --prompt")
+    run(args)

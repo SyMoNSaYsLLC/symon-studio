@@ -10,7 +10,7 @@ import time
 import zipfile
 from urllib.request import Request, urlopen
 
-from .config import ARCHIVES, BIN, BUILD, HOME, MODEL_BYTES, MODEL_SHA, MODEL_URL, model_path
+from .config import ARCHIVES, BIN, BUILD, HOME, MODEL_BYTES, MODEL_SHA, MODEL_URL, model_digest, model_path
 
 
 def verify(path, digest):
@@ -45,7 +45,7 @@ def fetch_range(path, start, stop):
 def model():
     dest = model_path()
     if dest.exists():
-        verify(dest, MODEL_SHA)
+        verify(dest, model_digest(dest))
         print(f"Verified existing GGUF at {dest}")
         return
     if os.environ.get("SYMON_MODEL_FILE"):
