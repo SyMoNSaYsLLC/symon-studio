@@ -10,7 +10,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
-from connectors.client import Connectors, Vault
+from services.connectors.client import Connectors, Vault
 from studio_app.store import Store
 
 
@@ -69,7 +69,7 @@ class SignIn(unittest.IsolatedAsyncioTestCase):
             links = Connectors(store)
             def mock_client(**kwargs):
                 return real_client(transport=httpx.MockTransport(respond), **kwargs)
-            with patch("connectors.client.httpx.AsyncClient",mock_client):
+            with patch("services.connectors.client.httpx.AsyncClient",mock_client):
                 links.start(cid)
                 for _ in range(150):
                     if cid in links.signins or links.jobs[cid].done():

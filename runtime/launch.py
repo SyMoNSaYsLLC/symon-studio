@@ -35,7 +35,9 @@ def serving_model():
     check_ports()
     path = model_path()
     print("Verifying model checksum and CUDA device…", flush=True)
-    check_model(path, MODEL_SHA)
+    branded = path.name.lower() == "symon-1.0-20b-mxfp4.gguf"
+    expected_sha = "aa019e0fa3ea040280a9013a678d619db6288afaea1f44bfc74a57e690cdb9e9" if branded else MODEL_SHA
+    check_model(path, expected_sha)
     binary = str(BIN / "llama-server.exe")
     env = child_env()
     devices = subprocess.run([binary, "--list-devices"], env=env, capture_output=True,

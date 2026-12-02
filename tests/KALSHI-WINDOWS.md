@@ -1,6 +1,6 @@
 # Windows Kalshi integration acceptance
 
-Tested December 2, 2026 on `S:\SymonStudio\src\symon-studio`, branch `integration/kalshi-mcp`, using the Studio and bridge revisions in the [handoff record](../services/kalshi-mcp/SOURCE.md). Studio and the bridge used separate Python 3.14 environments.
+Tested December 2, 2026 on `S:\SymonStudio\src\symon-studio`, branch `integration/kalshi-mcp`, using the Studio and bridge revisions in the [handoff record](../services/connectors/kalshi/SOURCE.md). Studio and the bridge used separate Python 3.14 environments.
 
 | Check | Observed on Windows |
 | --- | --- |
@@ -16,11 +16,11 @@ Tested December 2, 2026 on `S:\SymonStudio\src\symon-studio`, branch `integratio
 With the two virtual environments set up, use the following commands. The GPU command runs until Ctrl+C. The bridge verifier uses the existing staged Caddy executable and needs no service registration.
 
 ```powershell
-Set-Location 'S:\SymonStudio\src\symon-studio'
+Set-Location 'S:\SymonStudio'
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
-Push-Location services\kalshi-mcp
+Push-Location services\connectors\kalshi
 try { .\.venv\Scripts\python.exe -m unittest discover -s tests -v } finally { Pop-Location }
-.\services\kalshi-mcp\.venv\Scripts\python.exe deploy\kalshi\windows\verify_local.py
+.\services\connectors\kalshi\.venv\Scripts\python.exe deploy\windows\kalshi\verify_local.py
 $env:SYMON_MODEL_FILE = 'S:\SymonStudio\models\gpt-oss-20b-MXFP4.gguf'
 .\.venv\Scripts\python.exe studio.py launch
 ```
@@ -29,4 +29,6 @@ Open [Studio on loopback](http://127.0.0.1:8765) and ask for a short reply. The 
 
 ## Production acceptance
 
-Service Control Manager had no `KalshiBridge` or `KalshiCaddy` registration. The test ran over local HTTP. Windows service startup under the proposed accounts, off-LAN TLS and a signed-in Claude account read remain pending. The original bridge checkout, staging and service state were preserved. [Service proposal and rollback](../deploy/kalshi/windows/README.md)
+Service Control Manager had no `KalshiBridge` or `KalshiCaddy` registration. The test ran over local HTTP. Windows service startup under the proposed accounts, off-LAN TLS and a signed-in Claude account read remain pending. The original bridge checkout, staging and service state were preserved. [Service proposal and rollback](../deploy/windows/kalshi/README.md)
+
+The reproduction commands above use the current platform-first repository paths. The original test ran before that directory move.

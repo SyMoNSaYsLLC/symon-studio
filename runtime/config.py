@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ["LOCALAPPDATA"]) / "SymonStudio" if os.name == "nt" else Path("/var/lib/symon")
@@ -33,11 +34,25 @@ def model_path():
         Path(value).resolve() for key, value in os.environ.items()
         if key.lower().startswith("onedrive") and value and Path(value).is_absolute()
     ]
-    if (dest.is_relative_to(ROOT) or any(dest.is_relative_to(p) for p in sync_roots)
-            or any((p / ".git").exists() for p in (dest, *dest.parents))
+    candidate = dest / (file.name if file else MODEL_NAME)
+    managed_models = dest == ROOT / "models" and (ROOT / ".git").exists()
+    if managed_models:
+        try:
+            ignored = subprocess.run(
+                ["git", "-C", str(ROOT), "check-ignore", "-q", "--", str(candidate)],
+                capture_output=True, timeout=5,
+            ).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ignored = False
+        if not ignored:
+            raise ValueError("The local model must be excluded from Git and not tracked.")
+    if ((dest.is_relative_to(ROOT) and not managed_models)
+            or any(dest.is_relative_to(p) for p in sync_roots)
+            or any((p / ".git").exists() for p in (dest, *dest.parents)
+                   if not (managed_models and p == ROOT))
             or any(part.lower() in {"onedrive", "my drive", "dropbox", "google drive", "icloud drive"}
                    for part in dest.parts) or str(dest).startswith("\\\\")):
         raise ValueError("Choose an unsynced local model directory outside Git.")
     if file and (not file.is_absolute() or file.is_symlink() or file.suffix.lower() != ".gguf"):
         raise ValueError("SYMON_MODEL_FILE must point to a local, existing GGUF.")
-    return dest / (file.name if file else MODEL_NAME)
+    return candidate

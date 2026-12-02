@@ -21,7 +21,7 @@ For a repeatable Edge UI check with a running Studio, use a second shell in the 
 
 This creates real saved conversations, checks the actual page response for multiple model deltas, reloads history, adds the selected server through the form, enables a tool, and checks for a completed call plus the final answer. The Kalshi check fails if Kalshi is unavailable. Use `--microsoft-learn` by itself for a separately requested Microsoft Learn check. Run against a fresh local Studio data store for a first-run proof. The launcher and server stay on loopback.
 
-For the integrated Kalshi bridge and Caddy, use the [Windows loopback verification](../deploy/kalshi/windows/README.md). This exercises the real processes without signing in to a Kalshi account.
+For the integrated Kalshi bridge and Caddy, use the [Windows loopback verification](../deploy/windows/kalshi/README.md). This exercises the real processes without signing in to a Kalshi account.
 
 Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote services, or browser interaction explicit and separate from test discovery.
 
@@ -29,3 +29,6 @@ Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote
 ## Physical display check
 
 With the explicit native comparison running, `python -m tests.live_display` exercises AMD-only and exact original topology twice on the actual outputs, including a real GPU completion with the NVIDIA monitor off. It restores the initial layout before returning. This is a separate display check. Full Compose acceptance still requires `server`, `gaming`, `server`, real inference, GPU-release verification, and the browser flow against that stack.
+
+<!-- repo-navigation -->
+**Previous:** [project map](../README.md#project-map) · **Next:** [check the finish line](../README.md#finish-line) · [All routes](../README.md#follow-the-project)

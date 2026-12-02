@@ -14,13 +14,33 @@ async function api(path, data) {
   return res.json();
 }
 let chat = null, busy = false, catalogSignature = "";
+const views = {
+  chat: ["chat-pane", "chat-tab"], connectors: ["links-pane", "links-tab"],
+  plugins: ["plugins-pane", "plugins-tab"], agents: ["agents-pane", "agents-tab"]
+};
+const localConnectors = new Map([
+  ["http://127.0.0.1:8766/mcp", "Symon Conda / CUDA"],
+  ["https://127.0.0.1:8787/mcp/kalshi", "Symon Kalshi"],
+  ["http://127.0.0.1:8767/mcp", "Symon RavenCalc"],
+  ["https://symoneural.com/mcp/kalshi", "Symon Kalshi"]
+]);
 function view() {
-  const links = location.hash === "#connectors";
-  el("chat-pane").hidden = links;
-  el("links-pane").hidden = !links;
-  el("links-tab").classList.toggle("on", links);
-  el("chat-tab").classList.toggle("on", !links);
-  if (links) refreshConnectors().catch(showConnectorError);
+  const key = location.hash.slice(1);
+  const page = Object.hasOwn(views, key) ? key : "chat";
+  for (const [name, [pane, tab]] of Object.entries(views)) {
+    const selected = name === page;
+    el(pane).hidden = !selected;
+    el(tab).classList.toggle("on", selected);
+    if (selected) el(tab).setAttribute("aria-current", "page");
+    else el(tab).removeAttribute("aria-current");
+  }
+  if (page !== "chat") refreshConnectors().catch(showConnectorError);
+}
+for (const b of document.querySelectorAll("[data-mcp-preset]")) {
+  b.onclick = () => { el("url").value = b.dataset.mcpPreset; el("url").focus(); };
+}
+for (const b of document.querySelectorAll("[data-use-prompt]")) {
+  b.onclick = () => { if (!busy) { el("prompt").value = b.dataset.usePrompt; el("prompt").focus(); } };
 }
 window.addEventListener("hashchange", view);
 function turn(who, content) {
@@ -41,10 +61,12 @@ function toolEvent(event) {
   el("transcript").append(node);
   return node;
 }
-async function history() {
-  const chats = await api("/api/chats");
+let savedChats = [];
+function renderHistory() {
+  const search = el("history-filter").value.trim().toLowerCase();
+  const chats = savedChats.filter(row => String(row.title).toLowerCase().includes(search));
   el("history").replaceChildren();
-  if (!chats.length) el("history").append(textNode("li","No saved conversations","cu-histnone"));
+  if (!chats.length) el("history").append(textNode("li",search ? "No matching conversations" : "No saved conversations","cu-histnone"));
   for (const row of chats) {
     const button = textNode("button", row.title, "cu-histbtn" + (row.id === chat ? " on" : ""));
     button.disabled = busy;
@@ -65,6 +87,11 @@ async function history() {
     el("history").append(li);
   }
 }
+async function history() {
+  savedChats = await api("/api/chats");
+  renderHistory();
+}
+el("history-filter").oninput = renderHistory;
 el("new").onclick = () => {
   if (busy) return;
   chat = null;
@@ -125,6 +152,29 @@ el("compose").onsubmit = async e => {
   }
 };
 function showConnectorError(e) { el("add-status").textContent = e.message; }
+function renderPlugins(rows, count) {
+  el("agent-tools").textContent = count ? count + (count === 1 ? " enabled tool" : " enabled tools") : "No tools enabled.";
+  const plugins = el("plugin-inventory");
+  plugins.replaceChildren();
+  if (!rows.length) plugins.append(textNode("p", "No connector tools configured yet.", "catalog-status"));
+  for (const row of rows) {
+    const card = textNode("article", "", "surface");
+    const name = localConnectors.get(row.url) || row.url;
+    const enabled = row.status === "Connected" ? row.enabled.length : 0;
+    card.append(textNode("h2", name), textNode("p", row.status, "catalog-status"),
+      textNode("p", enabled + " enabled / " + row.catalog.length + " discovered", "catalog-status"));
+    if (enabled) {
+      const tools = document.createElement("ul");
+      tools.className = "plugin-tools";
+      for (const tool of row.enabled) tools.append(textNode("li", tool));
+      card.append(tools);
+    }
+    const manage = textNode("a", "Manage permissions", "portal-link");
+    manage.href = "#connectors";
+    card.append(manage);
+    plugins.append(card);
+  }
+}
 async function refreshConnectors() {
   const rows = await api("/api/connectors");
   const count = rows.reduce((n,r) => n + (r.status === "Connected" ? r.enabled.length : 0), 0);
@@ -132,12 +182,16 @@ async function refreshConnectors() {
   const signature = JSON.stringify(rows);
   if (signature === catalogSignature) return;
   catalogSignature = signature;
+  renderPlugins(rows, count);
   const host = el("connectors");
   host.replaceChildren();
   if (!rows.length) host.append(textNode("p","No connectors added.","catalog-status"));
   for (const row of rows) {
     const card = textNode("article","","surface");
-    card.append(textNode("h3",row.url), textNode("p", row.status,"catalog-status"));
+    const connectorName = localConnectors.get(row.url);
+    card.append(textNode("h3", connectorName || row.url));
+    if (connectorName) card.append(textNode("p", row.url, "catalog-url"));
+    card.append(textNode("p", row.status, "catalog-status"));
     const refresh = textNode("button","Discover tools","cta ghost");
     refresh.disabled = ["Discovering","Sign-in required"].includes(row.status);
     refresh.onclick = async () => {
@@ -164,6 +218,37 @@ async function refreshConnectors() {
       label.append(check,document.createTextNode(tool.name),textNode("small",tool.description));
       card.append(label);
     }
+    if (row.url === "http://127.0.0.1:8766/mcp" &&
+        row.catalog.some(tool => tool.name === "get_cuda_qualification_report")) {
+      const run = textNode("button", "Test CUDA report", "cta ghost");
+      const note = textNode("p", "", "catalog-status");
+      note.setAttribute("role", "status");
+      const details = document.createElement("details");
+      const output = textNode("pre", "", "qualification-output");
+      details.hidden = true;
+      details.append(textNode("summary", "Qualification report"), output);
+      const enabled = row.status === "Connected" && row.enabled.includes("get_cuda_qualification_report");
+      run.disabled = !enabled;
+      if (!enabled) note.textContent = "Enable get_cuda_qualification_report to run the test.";
+      run.onclick = async () => {
+        run.disabled = true;
+        note.textContent = "Calling the local CUDA MCP server.";
+        details.hidden = true;
+        try {
+          const result = await api("/api/connectors/" + row.id + "/test-cuda", {});
+          if (result.ok !== true) throw Error("The CUDA tool did not return a successful result.");
+          output.textContent = JSON.stringify(result.data, null, 2);
+          note.textContent = "CUDA MCP returned a qualification report.";
+          details.hidden = false;
+          details.open = true;
+        } catch (e) {
+          note.textContent = e.message;
+        } finally {
+          run.disabled = false;
+        }
+      };
+      card.append(run, note, details);
+    }
     host.append(card);
   }
 }
@@ -182,9 +267,15 @@ async function gpu() {
     const h = await api("/health");
     el("gpu").textContent = h.gpu.device.replace("NVIDIA GeForce ", "") + " · " + h.gpu.layers.join("/") + " layers";
     el("gpu").classList.add("ready");
-  } catch { el("gpu").textContent = "GPU offline"; el("gpu").classList.remove("ready"); }
+    el("agent-runtime").textContent = "Ready on " + h.gpu.device + " (" + h.gpu.layers.join("/") + " layers).";
+  } catch {
+    el("gpu").textContent = "GPU offline"; el("gpu").classList.remove("ready");
+    el("agent-runtime").textContent = "Local model runtime unavailable.";
+  }
 }
 view(); gpu(); history().catch(e => el("chat-status").textContent = e.message);
 refreshConnectors().catch(showConnectorError);
-setInterval(() => { if (!el("links-pane").hidden) refreshConnectors().catch(showConnectorError); }, 1200);
+setInterval(() => {
+  if (["connectors","plugins","agents"].includes(location.hash.slice(1))) refreshConnectors().catch(showConnectorError);
+}, 1200);
 setInterval(gpu, 15000);

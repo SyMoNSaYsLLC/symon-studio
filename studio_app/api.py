@@ -10,7 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 from starlette.staticfiles import StaticFiles
 
-from connectors.client import Connectors, Vault, endpoint
+from services.connectors.client import LOCAL_NO_AUTH_MCP, ConnectorError, Connectors, Vault, endpoint
 from runtime.config import ALIAS, HOST, ROOT, STUDIO_URL
 from .chat import generate
 from .store import Store
@@ -98,10 +98,12 @@ def create_app(process, evidence, *, store=None):
         try:
             url = endpoint(data["url"].strip())
         except (AttributeError, KeyError, ValueError):
-            raise HTTPException(422, "Enter an HTTPS MCP URL without credentials, query or fragment.") from None
+            raise HTTPException(422, "Use HTTPS without credentials, query or fragment, or the fixed local Symon CUDA MCP URL.") from None
         token = data.get("token", "")
         if not isinstance(token, str) or len(token) > 8192 or any(ord(c) < 33 or ord(c) > 126 for c in token):
             raise HTTPException(422, "Invalid bearer token.")
+        if token and url in LOCAL_NO_AUTH_MCP:
+            raise HTTPException(422, "This local connector does not accept a bearer token.")
         cid = store.add(url)
         if token:
             Vault(store, cid).write("bearer", token)
@@ -126,6 +128,17 @@ def create_app(process, evidence, *, store=None):
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         return {"enabled": names}
+
+    @app.post("/api/connectors/{cid}/test-cuda")
+    async def test_cuda(cid: str, request: Request):
+        if await read_body(request):
+            raise HTTPException(422, "The CUDA qualification report does not take arguments.")
+        if not store.get(cid):
+            raise HTTPException(404, "Unknown connector.")
+        try:
+            return await links.test_cuda(cid)
+        except ConnectorError as exc:
+            raise HTTPException(409, str(exc)) from None
 
     @app.get("/auth/callback/{cid}")
     async def callback(cid: str, request: Request):

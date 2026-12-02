@@ -1,9 +1,9 @@
 name: Kalshi bridge tests
 on:
   push:
-    paths: ['services/kalshi-mcp/**', 'deploy/kalshi/**', '.github/workflows/kalshi-bridge-tests.yml']
+    paths: ['services/connectors/kalshi/**', 'deploy/windows/kalshi/**', '.github/workflows/kalshi-bridge-tests.yml']
   pull_request:
-    paths: ['services/kalshi-mcp/**', 'deploy/kalshi/**', '.github/workflows/kalshi-bridge-tests.yml']
+    paths: ['services/connectors/kalshi/**', 'deploy/windows/kalshi/**', '.github/workflows/kalshi-bridge-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/kalshi-mcp
+        working-directory: services/connectors/kalshi
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

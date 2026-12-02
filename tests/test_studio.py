@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from connectors.client import ConnectorError, Connectors, Vault, endpoint
+from services.connectors.client import ConnectorError, Connectors, Vault, endpoint
 from runtime.gpu import Evidence, GPU
 from studio_app.chat import catalog, generate
 from studio_app.store import Store

@@ -3,7 +3,7 @@ import hashlib
 import json
 
 import httpx
-from connectors.client import ConnectorError
+from services.connectors.client import ConnectorError
 from runtime.config import ALIAS, MODEL_API
 
 POLICY = ("You are Symon, the local assistant in Symon Studio. Use enabled tools when their data is needed. "
