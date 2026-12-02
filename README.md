@@ -155,7 +155,7 @@ Use the [native runtime and UI reference](docs/native-runtime-reference.md) for 
 
 Change one variable at a time. Preserve the known-good model and runtime until the candidate passes, then update the checksum and deployment profile together. Tracked cards and notices are under models/cards/. The other model folders hold local artifacts or work files; only their placement guides are tracked.
 
-For CUDA upgrades, use a fresh environment plus the pinned package list, then requalify a sample and inference build. `p\` and `p1303\` are still the 13.5 and 13.0.3 Conda package caches. They are not installs. Do not rename or remove them until replacement environments and builds pass. The [workspace map](docs/windows-workspace.md) describes those workstation-only paths.
+For CUDA upgrades, use a fresh environment and the pinned package list, then requalify a sample and inference build. On SYMON, the CUDA package caches live under the local-only toolchains/cuda/pkgs/ directory. The [workspace map](docs/windows-workspace.md) lists the cache paths and their use.
 
 ## Plugins and extensions
 
@@ -200,7 +200,7 @@ See the [engineering standard](docs/engineering-standard.md) and [workstation to
 | [`tests/`](tests/README.md) | Project checks and [Windows acceptance results](tests/WINDOWS-ACCEPTANCE.md). |
 | [`docs/`](docs/README.md) | [Local workspace map](docs/windows-workspace.md) and CUDA notes index. |
 
-**Local only:** `.venv/`, `build/`, model weights and generated files, `envs/`, `tools/`, `reports/`, `p/`, and `p1303/` remain at the root. Git ignores the local artifacts; the tracked tools index is an exception. On SYMON, `src/` holds the independent upstream llama.cpp qualification checkout, not application code. The three MHT archives under `docs/` are also ignored. The planned CUDA toolchain migration is not part of this layout.
+**Local only:** .venv/, build/, model weights and generated files, envs/, tools/, reports/, and toolchains/ are workstation paths. Git excludes generated files; the tracked tools index is an exception. On SYMON, src/ holds an independent upstream qualification checkout, not Studio source. The CUDA MHT archives under docs/ are also ignored.
 
 ### Agents, prompts, and adapters
 
