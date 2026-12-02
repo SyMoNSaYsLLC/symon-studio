@@ -9,7 +9,7 @@ import psutil
 import win32api
 import win32job
 
-from .config import ALIAS, BIN, HOST, MODEL_PORT, MODEL_SHA, STUDIO_PORT, model_path
+from .config import ALIAS, BIN, HOST, MODEL_PORT, STUDIO_PORT, model_digest, model_path
 from .gpu import Evidence, GPU, LaunchError, check_model, child_env, select_gpu
 from .health import ProbeError, has_model, ready
 
@@ -35,7 +35,7 @@ def serving_model():
     check_ports()
     path = model_path()
     print("Verifying model checksum and CUDA device…", flush=True)
-    check_model(path, MODEL_SHA)
+    check_model(path, model_digest(path))
     binary = str(BIN / "llama-server.exe")
     env = child_env()
     devices = subprocess.run([binary, "--list-devices"], env=env, capture_output=True,

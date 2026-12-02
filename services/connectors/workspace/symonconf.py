@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from http.client import HTTPException
 import json
 from pathlib import Path
 import sys
@@ -42,7 +43,7 @@ def inspect_workspace(workspace: Workspace, port: int | None = None) -> dict:
 
     try:
         reply = request_json(port, "/health", timeout=2)
-    except ProbeError:
+    except (ProbeError, HTTPException):
         result["gateway"] = {"status": "unavailable", "port": port}
     else:
         if reply.get("gateway") == "symon-studio" and reply.get("status") == "ok":

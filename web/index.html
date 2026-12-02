@@ -12,19 +12,31 @@
   <span class="studio-name">Symon Studio</span>
   <span class="gpu-status" id="gpu">Checking GPU…</span>
 </div></header>
-<nav class="ns-tabs" aria-label="Studio"><div class="wrap ns-tabwrap">
+<nav class="ns-tabs studio-tabs" aria-label="Studio"><div class="wrap ns-tabwrap">
   <a class="ns-tab on" id="chat-tab" href="#chat">Chat</a>
+  <a class="ns-tab" id="images-tab" href="#images" hidden>Images</a>
   <a class="ns-tab" id="links-tab" href="#connectors">Connectors</a>
+  <a class="ns-tab" id="plugins-tab" href="#plugins">Plugins</a>
+  <a class="ns-tab" id="agents-tab" href="#agents">Agents</a>
 </div></nav>
 <main class="wrap workspace">
 <section id="chat-pane" class="cu" aria-label="Chat">
   <aside class="cu-rail"><div class="cu-railtop"><button id="new" class="cu-new">＋ New conversation</button></div>
-    <h2 class="cu-railhead">Saved conversations</h2><ul id="history" class="cu-hist"></ul>
+    <h2 class="cu-railhead">Conversations</h2>
+    <label class="visually-hidden" for="history-filter">Search conversations</label>
+    <input class="rail-search" id="history-filter" type="search" placeholder="Search conversations" autocomplete="off">
+    <ul id="history" class="cu-hist"></ul>
     <a class="rail-link" href="#connectors">Manage connectors ↗</a>
   </aside>
   <div class="cu-main">
-    <div id="welcome" class="studio-hero"><div><p class="cu-who">Local inference</p><h1>Start a conversation</h1>
-      <p>Chat with Symon on your GPU.</p></div></div>
+    <div id="welcome" class="studio-hero"><div class="studio-welcome">
+      <p class="cu-who">Local workspace</p><h1>What are we building?</h1>
+      <p>Chat with Symon on your GPU. Add tools only when you need them.</p>
+      <div class="studio-quick">
+        <button type="button" data-use-prompt="Explain what a GGUF file contains in three bullets.">Try a prompt</button>
+        <a href="#connectors">Connect a tool</a>
+      </div>
+    </div></div>
     <div id="transcript" class="cu-log" aria-label="Conversation"></div>
     <form class="cu-composer" id="compose">
       <label for="prompt" class="visually-hidden">Message Symon</label>
@@ -36,16 +48,65 @@
     <p class="cu-hint" id="chat-status" role="status">Enter to send · Shift+Enter for a new line</p>
   </div>
 </section>
+<section id="images-pane" hidden aria-labelledby="images-title">
+ <div class="connector-head"><div><h1 id="images-title">Images</h1>
+ <p>Generate a new image or transform a PNG or JPEG on this PC.</p></div></div>
+ <div class="connector-grid image-grid">
+  <form id="image-form" class="surface" aria-label="Generate an image">
+   <label for="image-mode">Mode</label>
+   <select id="image-mode"><option value="text-to-image">Text to image</option><option value="image-to-image">Image to image</option></select>
+   <label for="image-prompt">Prompt</label>
+   <textarea id="image-prompt" maxlength="1200" rows="4" required></textarea>
+   <div id="image-input-options" hidden>
+    <label for="image-input">Input image</label><input id="image-input" type="file" accept="image/png,image/jpeg" aria-describedby="image-input-help">
+    <p id="image-input-help" class="cu-hint">PNG or JPEG · 4 MiB maximum</p>
+    <label for="image-strength">Strength</label><input type="number" id="image-strength" value="0.65" min="0.1" max="0.95" step="0.05">
+   </div>
+   <label for="image-size">Size</label>
+   <select id="image-size"><option value="512">512 × 512</option><option value="768">768 × 768</option><option value="1024">1024 × 1024</option></select>
+   <button class="cta" id="image-submit" disabled>Generate image</button>
+   <p id="image-status" class="cu-hint" role="status">Checking local image runtime…</p>
+  </form>
+  <div id="image-result" class="surface" hidden>
+   <img id="image-preview" alt="Generated image">
+   <p id="image-receipt" class="catalog-status"></p>
+   <a id="image-save" class="cta ghost" download>Save PNG</a>
+  </div>
+ </div>
+</section>
 <section id="links-pane" hidden aria-label="Connectors">
  <div class="connector-head"><div><p class="cu-who">Streamable HTTP MCP</p><h1>Connectors</h1>
  <p>Choose the tools Symon can call from chat.</p></div></div>
  <div class="connector-grid">
  <form id="add" class="surface"><h2>Add connector</h2>
- <label for="url">HTTPS server URL</label><input id="url" type="url" required value="https://symoneural.com/mcp/kalshi" spellcheck="false">
+ <p class="catalog-status">Choose a local preset, or enter a Streamable HTTP endpoint.</p>
+ <div class="preset-row" aria-label="Local connector presets">
+  <button type="button" class="cta ghost" data-mcp-preset="http://127.0.0.1:8766/mcp">Symon Conda / CUDA</button>
+  <button type="button" class="cta ghost" data-mcp-preset="https://127.0.0.1:8787/mcp/kalshi">Symon Kalshi</button>
+  <button type="button" class="cta ghost" data-mcp-preset="http://127.0.0.1:8767/mcp">Symon RavenCalc</button>
+ </div>
+ <label for="url">MCP server URL</label><input id="url" type="url" required placeholder="https://example.com/mcp" spellcheck="false" autocomplete="off">
+ <p class="cu-hint">A preset does not start a server or authorize its tools.</p>
  <details><summary>Bearer token (optional)</summary><label for="token">Server-issued access token</label>
  <input id="token" type="password" autocomplete="off" spellcheck="false"></details>
  <button class="cta">Add connector</button><p id="add-status" class="cu-hint" role="status"></p></form>
  <div><h2 class="catalog-title">Your connectors</h2><div id="connectors"></div></div>
+ </div>
+</section>
+<section id="plugins-pane" hidden aria-labelledby="plugins-title">
+ <div class="connector-head"><div><p class="cu-who">Tool inventory</p><h1 id="plugins-title">Plugins</h1>
+ <p>See which tools your attached MCP servers make available.</p></div></div>
+ <div class="portal-grid" id="plugin-inventory" role="status"></div>
+ <a class="portal-link" href="#connectors">Manage connectors and permissions</a>
+</section>
+<section id="agents-pane" hidden aria-labelledby="agents-title">
+ <div class="connector-head"><div><p class="cu-who">Runtime and permissions</p><h1 id="agents-title">Agents</h1>
+ <p>Check the local Symon runtime and the tools it can use.</p></div></div>
+ <div class="portal-grid">
+   <article class="surface"><h2>Local Symon</h2><p id="agent-runtime" class="catalog-status" role="status">Checking runtime.</p>
+     <p id="agent-tools" class="catalog-status" role="status">Checking enabled tools.</p><a class="portal-link" href="#chat">Open chat</a></article>
+   <article class="surface"><h2>External agents</h2><p class="catalog-status">No external agent runtime is configured in this Studio.</p>
+     <p class="catalog-status">MCP connectors expose tools. They do not start agent sessions.</p></article>
  </div>
 </section></main>
 </body></html>

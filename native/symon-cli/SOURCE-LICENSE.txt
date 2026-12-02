@@ -1,0 +1,5 @@
+SYMoNeuRaL / Symon CLI License Placeholder
+
+Replace this file with the exact license text you choose for this source tree.
+
+No third-party source code is included in this starter package.

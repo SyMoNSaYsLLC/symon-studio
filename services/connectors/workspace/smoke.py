@@ -17,6 +17,7 @@ CLI_MODULE = "services.connectors.workspace.symonconf"
 PROTECTED_TEXT = "SYNTHETIC_SECRET=fixture-only"
 README = "README.md"
 EXCERPT = {"path": README, "start_line": 2, "total_lines": 2, "text": "fixture second line"}
+PATH_POLICY_ERROR = "Only explicit, non-sensitive source and Markdown paths are supported."
 
 
 def tool_value(result):
@@ -158,10 +159,62 @@ def check_cli(base_args, expected_status):
         read = run(entry, "read", "--path", README, "--start-line", "2", "--line-count", "1")
         assert read.returncode == 0, (label, read.stderr)
         assert json.loads(read.stdout) == EXCERPT, (label, read.stdout)
-        for args in (("--path", "other.md"), ("--allow", ".env", "--path", ".env")):
-            refused = run(entry, "read", *args)
-            assert refused.returncode != 0 and PROTECTED_TEXT not in refused.stdout + refused.stderr, label
+        refused = run(entry, "read", "--path", "other.md")
+        assert refused.returncode == 1 and not refused.stdout, (label, refused)
+        assert "File is not approved." in refused.stderr and PROTECTED_TEXT not in refused.stderr
         print(f"PASS: {label} status, approved excerpt and unapproved file refusal")
+
+
+def check_invalid_approvals(root, outside):
+    # Check the path policy even when the operator explicitly approves the target.
+    entries = {
+        "Python CLI": [sys.executable, "-I", "-B", str(DIRECTORY / "symonconf.py"), "status"],
+        "stdio launcher": [sys.executable, "-I", "-B", str(DIRECTORY / "server.py")],
+    }
+    powershell = shutil.which("pwsh") or shutil.which("powershell")
+    if powershell:
+        entries["PowerShell launcher"] = [
+            powershell, "-NoLogo", "-NoProfile", "-File", str(REPOSITORY / "symonconf.ps1"), "status",
+        ]
+    for label, entry in entries.items():
+        for path in (".env", "private-key.md", "nested/API-TOKEN.md", "../outside.md", outside.as_posix()):
+            result = subprocess.run(
+                [*entry, "--root", str(root), "--allow", path], cwd=root.parent,
+                stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=15,
+            )
+            assert result.returncode == 1 and not result.stdout, (label, path, result)
+            assert PATH_POLICY_ERROR in result.stderr and PROTECTED_TEXT not in result.stderr, (
+                label, path, result.stderr,
+            )
+        print(f"PASS: {label} rejected explicit approval of secret, traversal and absolute paths")
+
+
+async def check_malformed_gateway(base_args, expected_status):
+    async def send_partial_response(reader, writer):
+        try:
+            await reader.readuntil(b"\r\n\r\n")
+            writer.write(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n20\r\n{}"
+            )
+            await writer.drain()
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    listener = await asyncio.start_server(send_partial_response, "127.0.0.1", 0)
+    async with listener:
+        port = listener.sockets[0].getsockname()[1]
+        result = await asyncio.to_thread(
+            subprocess.run,
+            [sys.executable, "-I", "-B", str(DIRECTORY / "symonconf.py"), "status", *base_args,
+             "--gateway-port", str(port)],
+            capture_output=True, encoding="utf-8", timeout=10,
+        )
+    assert result.returncode == 0 and not result.stderr, result
+    assert json.loads(result.stdout) == {
+        **expected_status, "gateway": {"status": "unavailable", "port": port},
+    }
+    print("PASS: truncated loopback gateway response preserved normal workspace status")
 
 
 async def smoke():
@@ -174,6 +227,8 @@ async def smoke():
         readme.write_text(text, encoding="utf-8")
         for name in (".env", "private-key.md", "other.md"):
             (root / name).write_text(PROTECTED_TEXT, encoding="utf-8")
+        (root / "nested").mkdir()
+        (root / "nested" / "API-TOKEN.md").write_text(PROTECTED_TEXT, encoding="utf-8")
         outside = directory / "outside.md"
         outside.write_text(PROTECTED_TEXT, encoding="utf-8")
 
@@ -183,7 +238,9 @@ async def smoke():
         await check_stdio(server_args, root, outside, expected_status)
         readme.write_text(text, encoding="utf-8")
         await check_stdio_exit(server_args, root.parent)
+        await check_malformed_gateway(base_args, expected_status)
         check_cli(base_args, expected_status)
+        check_invalid_approvals(root, outside)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Inspect an operator-selected workspace and read lines from individual files you 
 
 ## PowerShell
 
-Use the Studio Python environment from the main README. These commands check this checkout's status and read its first four README lines.
+Use Windows x64 and the Studio CPython 3.14 virtual environment from the main README. Install from [requirements.txt](../../../requirements.txt), which pins `pywin32==312` and includes [requirements.lock](../../../requirements.lock) with `mcp==1.30.0`. These commands check this checkout's status and read its first four README lines.
 
 ~~~powershell
 Set-Location 'S:\SymonStudio'
@@ -12,9 +12,17 @@ Set-Location 'S:\SymonStudio'
 .\symonconf.ps1 read --root 'S:\SymonStudio' --allow README.md --path README.md --start-line 1 --line-count 4
 ~~~
 
-The status JSON contains `status`, the workspace directory name and the sorted `approved_files` list. Each read returns `path`, `start_line`, `total_lines` and `text`. Paths are exact and workspace-relative, with forward slashes between directories. Repeat `--allow` for up to 100 files or omit it for status only. The reader checks file and directory handles, rejects links, and limits each file to 256 KiB of UTF-8 text and each response to 100 lines and 16,000 characters. Review each approved file before giving a client access.
+The status JSON contains `status`, the workspace directory name and the sorted `approved_files` list. Each read returns `path`, `start_line`, `total_lines` and `text`. Successful commands exit 0. A refused file exits 1 and writes the reason to stderr.
 
-Leave `--gateway-port` unset for a status operation with no network probe. If you explicitly select a port for the Task 2 Studio gateway, status also reports its `GET /health` at `127.0.0.1`. An unavailable gateway is reported separately and file approval and reading still work.
+Paths are exact and workspace-relative, with forward slashes between directories. Repeat `--allow` for up to 100 files or omit it for status only. The reader checks file and directory handles, rejects links and sensitive names such as `.env` or `private-key.md`, and limits each file to 256 KiB of UTF-8 text and each response to 100 lines and 16,000 characters. Approvals follow the exact path through ordinary edits or replacements. Review the files you approve, including replacements, for sensitive contents.
+
+If your PowerShell policy blocks script launch, use this equivalent command with the same options.
+
+~~~powershell
+.\.venv\Scripts\python.exe -I -B .\services\connectors\workspace\symonconf.py status --root 'S:\SymonStudio' --allow README.md
+~~~
+
+Leave `--gateway-port` unset for a status operation with no network probe. If you explicitly select a port for the Task 2 Studio gateway, status also reports its `GET /health` at `127.0.0.1`. A refused connection or malformed HTTP response is reported as `gateway.status=unavailable` while the workspace status remains available.
 
 ## Local MCP
 
@@ -27,6 +35,8 @@ Run the real stdio and CLI smoke from the checkout root.
 ~~~
 
 The smoke creates disposable files, negotiates MCP initialization, checks the actual tool results and verifies refusal of unapproved requests. It closes the owned stdio server and observes its exit.
+
+To roll back a client setup, remove only the `symonconf` MCP entry and restart that client so it closes the stdio child. For a one-off command, the process exits when the command finishes.
 
 ## Desktop Commander workflows
 

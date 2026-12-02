@@ -10,7 +10,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import ClientDisconnect
 from starlette.staticfiles import StaticFiles
 
-from connectors.client import Connectors, Vault, endpoint
+from services.connectors.client import LOCAL_NO_AUTH_MCP, ConnectorError, Connectors, Vault, endpoint
 from runtime.config import ALIAS, HOST, ROOT, STUDIO_URL
 from .chat import generate
 from .store import Store
@@ -18,14 +18,14 @@ from .store import Store
 MAX_JSON_BYTES = 32 * 1024
 
 
-async def read_body(request):
+async def read_body(request, *, max_bytes=MAX_JSON_BYTES):
     if request.headers.get("content-type", "").split(";")[0].strip() != "application/json":
         raise HTTPException(415, "Use application/json.")
     body = bytearray()
     try:
         async with asyncio.timeout(10):
             async for chunk in request.stream():
-                if len(body) + len(chunk) > MAX_JSON_BYTES:
+                if len(body) + len(chunk) > max_bytes:
                     raise HTTPException(413, "Request body is too large.")
                 body.extend(chunk)
         data = json.loads(body)
@@ -38,7 +38,7 @@ async def read_body(request):
         raise HTTPException(408, "Request body timed out.") from None
 
 
-def create_app(process, evidence, *, store=None):
+def create_app(process, evidence, *, store=None, images=None):
     app = FastAPI(title="Symon Studio", openapi_url=None, docs_url=None, redoc_url=None)
     store = store or Store()
     links = Connectors(store)
@@ -68,13 +68,25 @@ def create_app(process, evidence, *, store=None):
 
     @app.get("/health")
     def health():
-        alive = process.poll() is None
+        if process is None and images is not None:
+            return {"status": "ready", "mode": "images", "model": None, "gpu": None}
+        alive = process is not None and process.poll() is None
         return JSONResponse({"status": "ready" if alive else "offline", "model": ALIAS,
                              "gpu": evidence if alive else None}, status_code=200 if alive else 503)
 
     @app.get("/v1/models")
     def models():
-        return {"object": "list", "data": [{"object": "model", "id": ALIAS}] if process.poll() is None else []}
+        return {"object": "list", "data": [{"object": "model", "id": ALIAS}]
+                if process is not None and process.poll() is None else []}
+
+    @app.get("/api/images/status")
+    def image_status():
+        return images.status() if images is not None else {"enabled": False}
+
+    if images is not None:
+        from .images import attach_image_routes
+
+        attach_image_routes(app, images, read_body)
 
     @app.get("/api/chats")
     def chats():
@@ -98,10 +110,12 @@ def create_app(process, evidence, *, store=None):
         try:
             url = endpoint(data["url"].strip())
         except (AttributeError, KeyError, ValueError):
-            raise HTTPException(422, "Enter an HTTPS MCP URL without credentials, query or fragment.") from None
+            raise HTTPException(422, "Use HTTPS without credentials, query or fragment, or the fixed local Symon CUDA MCP URL.") from None
         token = data.get("token", "")
         if not isinstance(token, str) or len(token) > 8192 or any(ord(c) < 33 or ord(c) > 126 for c in token):
             raise HTTPException(422, "Invalid bearer token.")
+        if token and url in LOCAL_NO_AUTH_MCP:
+            raise HTTPException(422, "This local connector does not accept a bearer token.")
         cid = store.add(url)
         if token:
             Vault(store, cid).write("bearer", token)
@@ -127,6 +141,17 @@ def create_app(process, evidence, *, store=None):
             raise HTTPException(422, str(exc)) from None
         return {"enabled": names}
 
+    @app.post("/api/connectors/{cid}/test-cuda")
+    async def test_cuda(cid: str, request: Request):
+        if await read_body(request):
+            raise HTTPException(422, "The CUDA qualification report does not take arguments.")
+        if not store.get(cid):
+            raise HTTPException(404, "Unknown connector.")
+        try:
+            return await links.test_cuda(cid)
+        except ConnectorError as exc:
+            raise HTTPException(409, str(exc)) from None
+
     @app.get("/auth/callback/{cid}")
     async def callback(cid: str, request: Request):
         query = request.query_params
@@ -144,6 +169,8 @@ def create_app(process, evidence, *, store=None):
         chat_id = data.get("chat") or uuid.uuid4().hex
         if not isinstance(chat_id, str) or len(chat_id) != 32 or not all(c in "0123456789abcdef" for c in chat_id):
             raise HTTPException(422, "Invalid conversation ID.")
+        if process is None:
+            raise HTTPException(503, "Image mode reserves the GPU. Use studio.py launch to send chat messages.")
         if process.poll() is not None:
             raise HTTPException(503, "Local GPU server stopped. Relaunch Studio.")
         if generating:

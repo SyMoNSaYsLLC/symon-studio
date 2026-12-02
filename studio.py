@@ -5,7 +5,7 @@ import sys
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "prepare-host", "status",
+    cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "launch-images", "prepare-host", "status",
                                        "server", "gaming", "restore-display", "_guard"])
     cli.add_argument("session", nargs="?", help=argparse.SUPPRESS)
     args = cli.parse_args()
@@ -21,6 +21,14 @@ def main():
         download.model()
     elif args.action == "download-runtime":
         download.runtime()
+    elif args.action == "launch-images":
+        from runtime.config import STUDIO_URL
+        from studio_app.api import create_app
+        from studio_app.images import ImageRuntime
+        from studio_app.server import serve
+
+        print(f"Open {STUDIO_URL}/#images · Ctrl+C to stop image mode", flush=True)
+        serve(create_app(None, None, images=ImageRuntime()))
     elif args.action == "launch":
         from runtime.config import BIN, STUDIO_URL
 

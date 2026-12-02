@@ -12,3 +12,6 @@
 For an update, pin immutable model and release revisions, sizes and SHA-256 values, confirm Windows x64 driver compatibility, then repeat the clean-checkout acceptance. Keep the Linux bundle's provenance through Git history.
 
 For Compose, `host.py` owns project lifecycle, memory checks and the display watchdog. `display.py` uses Windows CCD to capture, validate, apply and restore the original paths and mode arrays. `container_model.py` starts and probes the first-party ELF engine inside WSL 2. Use the native binary only for the explicit comparison workflow.
+
+<!-- repo-navigation -->
+**Previous:** [Studio backend](../studio_app/README.md) · **Next:** [follow the request into llama.cpp](../docs/native-runtime-reference.md) · [All routes](../README.md#follow-the-project)
