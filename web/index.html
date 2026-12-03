@@ -15,6 +15,7 @@
 <nav class="ns-tabs studio-tabs" aria-label="Studio"><div class="wrap ns-tabwrap">
   <a class="ns-tab on" id="chat-tab" href="#chat">Chat</a>
   <a class="ns-tab" id="images-tab" href="#images" hidden>Images</a>
+  <a class="ns-tab" id="models-tab" href="#models">Models</a>
   <a class="ns-tab" id="links-tab" href="#connectors">Connectors</a>
   <a class="ns-tab" id="plugins-tab" href="#plugins">Plugins</a>
   <a class="ns-tab" id="agents-tab" href="#agents">Agents</a>
@@ -42,7 +43,7 @@
       <label for="prompt" class="visually-hidden">Message Symon</label>
       <textarea id="prompt" rows="3" placeholder="Message Symon…" required></textarea>
       <div class="cu-tools"><a href="#connectors" id="tool-count">Manage tools</a>
-        <span class="cu-spacer"></span><span class="cu-model">symon-1.0-20b</span>
+        <span class="cu-spacer"></span><a class="cu-model" id="active-model" href="#models">Models</a>
         <button class="cu-send" id="send" aria-label="Send message" title="Send message">↑</button></div>
     </form>
     <p class="cu-hint" id="chat-status" role="status">Enter to send · Shift+Enter for a new line</p>
@@ -72,6 +73,16 @@
    <p id="image-receipt" class="catalog-status"></p>
    <a id="image-save" class="cta ghost" download>Save PNG</a>
   </div>
+ </div>
+</section>
+<section id="models-pane" hidden aria-labelledby="models-title">
+ <div class="connector-head"><h1 id="models-title">Models</h1></div>
+ <div class="surface model-picker">
+  <label for="model-profile">Local profile</label>
+  <select id="model-profile" disabled></select>
+  <p class="catalog-status" id="profile-status" role="status">Checking local profiles…</p>
+  <p id="profile-policy" class="cu-hint"></p>
+  <code id="profile-command" hidden></code>
  </div>
 </section>
 <section id="links-pane" hidden aria-label="Connectors">

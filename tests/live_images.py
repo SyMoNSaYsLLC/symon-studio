@@ -75,6 +75,8 @@ def render(payload, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--evidence", type=Path, required=True, help="Local ignored output directory")
+    parser.add_argument("--chain", action="store_true",
+                        help="Use the first generated PNG as the source of the second at strength 0.5.")
     args = parser.parse_args()
     directory = args.evidence.resolve()
     directory.mkdir(parents=True, exist_ok=False)
@@ -88,18 +90,23 @@ def main():
     else:
         raise AssertionError("A corrupt source image was accepted")
 
-    fixture = Image.new("RGB", (512, 512), (20, 100, 107))
-    draw = ImageDraw.Draw(fixture)
-    draw.ellipse((94, 94, 417, 417), fill=(228, 176, 48))
     source = directory / "input-fixture.png"
-    fixture.save(source)
+    if not args.chain:
+        fixture = Image.new("RGB", (512, 512), (20, 100, 107))
+        draw = ImageDraw.Draw(fixture)
+        draw.ellipse((94, 94, 417, 417), fill=(228, 176, 48))
+        fixture.save(source)
     mode_args = [
         {"mode": "text-to-image", "prompt": "A white ceramic cup on a warm terracotta plinth, soft studio shadow", "seed": 16384},
         {"mode": "image-to-image", "prompt": "A gold sun rising above a calm teal sea, simple geometric poster", "seed": 16385,
-         "image": base64.b64encode(source.read_bytes()).decode("ascii"), "strength": 0.65},
+         "strength": 0.5 if args.chain else 0.65},
     ]
+    if args.chain:
+        source = directory / "text-to-image.png"
     report = {"invalid_image_status": 422, "fixture": str(source), "runs": []}
     for payload in mode_args:
+        if payload["mode"] == "image-to-image":
+            payload["image"] = base64.b64encode(source.read_bytes()).decode("ascii")
         result = render(payload | {"size": 512}, directory)
         report["runs"].append(result)
         (directory / "receipt.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

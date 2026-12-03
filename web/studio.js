@@ -17,9 +17,10 @@ let chat = null, busy = false, catalogSignature = "";
 const views = {
   chat: ["chat-pane", "chat-tab"], connectors: ["links-pane", "links-tab"],
   plugins: ["plugins-pane", "plugins-tab"], agents: ["agents-pane", "agents-tab"],
-  images: ["images-pane", "images-tab"]
+  images: ["images-pane", "images-tab"], models: ["models-pane", "models-tab"]
 };
 let imageModeEnabled = false;
+let activeToolPolicy = null, chatToolCount = 0;
 const localConnectors = new Map([
   ["http://127.0.0.1:8766/mcp", "Symon Conda / CUDA"],
   ["https://127.0.0.1:8787/mcp/kalshi", "Symon Kalshi"],
@@ -37,6 +38,7 @@ function view() {
     if (selected) el(tab).setAttribute("aria-current", "page");
     else el(tab).removeAttribute("aria-current");
   }
+  if (page === "models") refreshProfiles().catch(e => { el("profile-status").textContent = e.message; });
   if (["connectors", "plugins", "agents"].includes(page)) refreshConnectors().catch(showConnectorError);
 }
 for (const b of document.querySelectorAll("[data-mcp-preset]")) {
@@ -154,9 +156,50 @@ el("compose").onsubmit = async e => {
     el("prompt").focus();
   }
 };
+let modelProfiles = [];
+let activeProfile = null;
+const policyText = {
+  "enabled": "Chat can call your enabled connector tools.",
+  "read-only": "Chat can call enabled tools declared read-only. Rediscover older connectors to refresh their tool annotations.",
+  "off": "Connector tools are disabled for this profile."
+};
+function showSelectedProfile() {
+  const selected = modelProfiles.find(p => p.id === el("model-profile").value);
+  if (!selected) return;
+  const active = selected.id === activeProfile;
+  const command = el("profile-command");
+  command.hidden = active || Boolean(selected.unavailable_reason);
+  command.textContent = command.hidden ? "" : ".\\.venv\\Scripts\\python.exe -B studio.py launch --profile " + selected.id;
+  const state = active ? "Active in Studio." : "Restart required. Stop your Studio launcher, then run this command from the checkout.";
+  el("profile-status").textContent = selected.unavailable_reason
+    ? (active ? "Active in Studio. " : "") + selected.unavailable_reason : state;
+  el("profile-policy").textContent = selected.unavailable_reason ? "" : policyText[selected.tool_policy] || "";
+}
+async function refreshProfiles() {
+  const picker = el("model-profile");
+  const previous = picker.value;
+  const data = await api("/api/profiles");
+  activeProfile = data.active;
+  modelProfiles = data.profiles;
+  picker.replaceChildren(...modelProfiles.map(p => {
+    const option = textNode("option", p.label + (p.id === activeProfile ? " (active)" : ""));
+    option.value = p.id;
+    return option;
+  }));
+  picker.value = modelProfiles.some(p => p.id === previous) ? previous : activeProfile || modelProfiles[0]?.id;
+  picker.disabled = !modelProfiles.length;
+  showSelectedProfile();
+}
+el("model-profile").addEventListener("change", showSelectedProfile);
 function showConnectorError(e) { el("add-status").textContent = e.message; }
-function renderPlugins(rows, count) {
-  el("agent-tools").textContent = count ? count + (count === 1 ? " enabled tool" : " enabled tools") : "No tools enabled.";
+function showToolCount() {
+  const disabled = activeToolPolicy === "off";
+  el("tool-count").textContent = disabled ? "Tools off for this profile" : chatToolCount
+    ? chatToolCount + (chatToolCount === 1 ? " tool available" : " tools available") : "Manage tools";
+  el("agent-tools").textContent = disabled ? "Connector tools are disabled for this profile."
+    : chatToolCount + (chatToolCount === 1 ? " tool available to chat." : " tools available to chat.");
+}
+function renderPlugins(rows) {
   const plugins = el("plugin-inventory");
   plugins.replaceChildren();
   if (!rows.length) plugins.append(textNode("p", "No connector tools configured yet.", "catalog-status"));
@@ -180,12 +223,12 @@ function renderPlugins(rows, count) {
 }
 async function refreshConnectors() {
   const rows = await api("/api/connectors");
-  const count = rows.reduce((n,r) => n + (r.status === "Connected" ? r.enabled.length : 0), 0);
-  el("tool-count").textContent = count ? count + (count === 1 ? " tool enabled" : " tools enabled") : "Enable tools";
+  chatToolCount = rows.reduce((n, r) => n + r.chat_tools.length, 0);
+  showToolCount();
   const signature = JSON.stringify(rows);
   if (signature === catalogSignature) return;
   catalogSignature = signature;
-  renderPlugins(rows, count);
+  renderPlugins(rows);
   const host = el("connectors");
   host.replaceChildren();
   if (!rows.length) host.append(textNode("p","No connectors added.","catalog-status"));
@@ -268,6 +311,9 @@ el("add").onsubmit = async e => {
 async function gpu() {
   try {
     const h = await api("/health");
+    activeToolPolicy = h.tool_policy;
+    showToolCount();
+    el("active-model").textContent = h.profile || h.model || "Models";
     if (h.mode === "images") {
       el("gpu").textContent = "Image mode";
       el("agent-runtime").textContent = "Studio is reserving the GPU for image generation.";
@@ -277,6 +323,7 @@ async function gpu() {
     el("gpu").classList.add("ready");
     el("agent-runtime").textContent = "Ready on " + h.gpu.device + " (" + h.gpu.layers.join("/") + " layers).";
   } catch {
+    el("active-model").textContent = "Models";
     el("gpu").textContent = "GPU offline"; el("gpu").classList.remove("ready");
     el("agent-runtime").textContent = "Local model runtime unavailable.";
   }

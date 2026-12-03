@@ -2,6 +2,7 @@
 import asyncio
 import json
 from pathlib import Path
+import sys
 import uuid
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,7 +13,8 @@ from starlette.staticfiles import StaticFiles
 
 from services.connectors.client import LOCAL_NO_AUTH_MCP, ConnectorError, Connectors, Vault, endpoint
 from runtime.config import ALIAS, HOST, ROOT, STUDIO_URL
-from .chat import generate
+from runtime.profiles import IMAGE_ID, availability, get_profile, list_profiles, resolve_artifacts
+from .chat import allowed_tools, generate
 from .store import Store
 
 MAX_JSON_BYTES = 32 * 1024
@@ -38,7 +40,8 @@ async def read_body(request, *, max_bytes=MAX_JSON_BYTES):
         raise HTTPException(408, "Request body timed out.") from None
 
 
-def create_app(process, evidence, *, store=None, images=None):
+def create_app(process, evidence, *, store=None, images=None, profile=None):
+    profile = profile or get_profile(IMAGE_ID if images is not None else ALIAS)
     app = FastAPI(title="Symon Studio", openapi_url=None, docs_url=None, redoc_url=None)
     store = store or Store()
     links = Connectors(store)
@@ -69,15 +72,38 @@ def create_app(process, evidence, *, store=None, images=None):
     @app.get("/health")
     def health():
         if process is None and images is not None:
-            return {"status": "ready", "mode": "images", "model": None, "gpu": None}
+            return {"status": "ready", "mode": "images", "profile": profile.id, "model": None,
+                    "tool_policy": profile.tool_policy, "gpu": None}
         alive = process is not None and process.poll() is None
-        return JSONResponse({"status": "ready" if alive else "offline", "model": ALIAS,
-                             "gpu": evidence if alive else None}, status_code=200 if alive else 503)
+        return JSONResponse({"status": "ready" if alive else "offline", "model": profile.id, "profile": profile.id,
+                             "tool_policy": profile.tool_policy, "gpu": evidence if alive else None}, status_code=200 if alive else 503)
 
     @app.get("/v1/models")
     def models():
-        return {"object": "list", "data": [{"object": "model", "id": ALIAS}]
+        return {"object": "list", "data": [{"object": "model", "id": profile.id}]
                 if process is not None and process.poll() is None else []}
+
+    @app.get("/api/profiles")
+    def model_profiles():
+        active = profile.id if images is not None or (process is not None and process.poll() is None) else None
+        rows = []
+        for item in list_profiles():
+            if item.id == active:
+                reason = None
+            elif sys.platform == "win32":
+                reason = availability(item)
+            else:
+                reason = item.reason or "Switching profiles requires the native Windows launcher."
+            if item.id == IMAGE_ID and item.id != active and not reason:
+                from .images import ImageRuntime
+                try:
+                    worker = images or ImageRuntime(checkpoint=resolve_artifacts(item, verify=False)[0])
+                    reason = worker.missing()
+                except (ValueError, OSError, RuntimeError) as exc:
+                    reason = str(exc)
+            rows.append({"id": item.id, "label": item.label, "runtime": item.runtime,
+                         "tool_policy": item.tool_policy, "unavailable_reason": reason})
+        return {"active": active, "profiles": rows}
 
     @app.get("/api/images/status")
     def image_status():
@@ -101,7 +127,8 @@ def create_app(process, evidence, *, store=None, images=None):
 
     @app.get("/api/connectors")
     async def list_connectors():
-        return [row | {"sign_in": links.signins[row["id"]][0] if row["id"] in links.signins else None}
+        return [row | {"sign_in": links.signins[row["id"]][0] if row["id"] in links.signins else None,
+                       "chat_tools": [tool["name"] for tool in allowed_tools(row, profile.tool_policy)]}
                 for row in store.connectors()]
 
     @app.post("/api/connectors")
@@ -163,6 +190,8 @@ def create_app(process, evidence, *, store=None, images=None):
     async def chat(request: Request):
         nonlocal generating
         data = await read_body(request)
+        if any(key in data and data[key] != profile.id for key in ("profile", "model")):
+            raise HTTPException(409, "Restart Studio with the requested profile before sending a message.")
         prompt = data.get("prompt")
         if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 8192:
             raise HTTPException(422, "Enter a prompt of up to 8192 UTF-8 bytes.")
@@ -180,7 +209,7 @@ def create_app(process, evidence, *, store=None, images=None):
         async def stream():
             nonlocal generating
             try:
-                async for event in generate(chat_id, prompt.strip(), store, links):
+                async for event in generate(chat_id, prompt.strip(), store, links, profile=profile):
                     yield json.dumps(event, ensure_ascii=False) + "\n"
             except Exception as exc:
                 message = str(exc) if type(exc) is ValueError else "The local model request failed."

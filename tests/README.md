@@ -25,6 +25,10 @@ For the integrated Kalshi bridge and Caddy, use the [Windows loopback verificati
 
 Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote services, or browser interaction explicit and separate from test discovery.
 
+## Windows model profile acceptance
+
+Use the [profile runbook](../docs/windows-model-profiles.md) to reproduce standalone coding comparisons, streamed Studio replies, a model-selected read-only tool call, the chained SDXL render and the return to 20B. Live receipts are written under the ignored reports directory.
+
 ## Windows image acceptance
 
 After starting `studio.py launch-images`, run `tests/live_images.py --evidence .\reports\images-acceptance` with Studio's Python. The test generates one PNG per mode, rejects an invalid source and records sampled RTX memory. Use a new evidence directory for each run. [Image setup, exact commands and rollback](../docs/windows-images.md)

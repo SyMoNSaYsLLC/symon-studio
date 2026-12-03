@@ -17,15 +17,17 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 
 from runtime.config import HOME, ROOT
+from runtime.profiles import IMAGE_ID, get_profile
 
 
 RUNTIME = ROOT / "build" / "image-runtime-cuda" / "bin" / "sd-cli.exe"
 CUDA_BIN = ROOT / "envs" / "cuda-13.5" / "Library" / "bin"
-CHECKPOINT = ROOT / "models" / "incoming" / "sd_xl_base_1.0.safetensors"
-CHECKPOINT_SHA = "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b"
-CHECKPOINT_BYTES = 6_938_078_334
-MODEL = "stabilityai/stable-diffusion-xl-base-1.0"
-MODEL_REV = "462165984030d82259a11f4367a4eed129e94a7b"
+IMAGE_PROFILE = get_profile(IMAGE_ID)
+CHECKPOINT = ROOT / "models" / IMAGE_PROFILE.artifacts[0].path
+CHECKPOINT_SHA = IMAGE_PROFILE.artifacts[0].sha256
+CHECKPOINT_BYTES = IMAGE_PROFILE.artifacts[0].bytes
+MODEL = IMAGE_PROFILE.source
+MODEL_REV = IMAGE_PROFILE.revision
 RUNTIME_REV = "f93d45bb33bccf15ccfd8df63202b63431c7dc83"
 BACKEND = "stable-diffusion.cpp f93d45b / CUDA"
 STEPS = 16
@@ -81,7 +83,8 @@ def image_options(data):
 
 
 class ImageRuntime:
-    def __init__(self):
+    def __init__(self, checkpoint=None):
+        self.checkpoint = Path(checkpoint) if checkpoint is not None else CHECKPOINT
         self.output = HOME / "data" / "images"
         self._job = asyncio.Lock()
         self._verified_model = None
@@ -89,8 +92,8 @@ class ImageRuntime:
     def missing(self):
         if not RUNTIME.is_file() or not CUDA_BIN.is_dir():
             return "The pinned CUDA image runtime is missing. Follow the Studio image setup guide."
-        if not CHECKPOINT.is_file() or CHECKPOINT.stat().st_size != CHECKPOINT_BYTES:
-            return f"Place the pinned {CHECKPOINT.name} in models/incoming before generating."
+        if not self.checkpoint.is_file() or self.checkpoint.stat().st_size != CHECKPOINT_BYTES:
+            return f"Place the pinned {self.checkpoint.name} in the configured image model directory."
         try:
             import PIL
             if PIL.__version__ != "13.0.0":
@@ -102,16 +105,16 @@ class ImageRuntime:
     def status(self):
         detail = self.missing()
         return {"enabled": True, "ready": detail is None, "busy": self._job.locked(),
-                "model": MODEL, "backend": BACKEND, "detail": detail}
+                "model": MODEL, "profile": IMAGE_ID, "backend": BACKEND, "detail": detail}
 
     def _verify_checkpoint(self):
-        info = CHECKPOINT.stat()
+        info = self.checkpoint.stat()
         identity = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns)
         if identity == self._verified_model:
             return
-        if CHECKPOINT.resolve() != CHECKPOINT or info.st_size != CHECKPOINT_BYTES:
-            raise HTTPException(503, "The pinned image checkpoint must be a regular local file in models/incoming.")
-        with CHECKPOINT.open("rb") as handle:
+        if self.checkpoint.resolve() != self.checkpoint or info.st_size != CHECKPOINT_BYTES:
+            raise HTTPException(503, "The pinned image checkpoint must be a regular local file at the verified profile path.")
+        with self.checkpoint.open("rb") as handle:
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
         if digest != CHECKPOINT_SHA:
             raise HTTPException(503, "The image checkpoint failed its pinned SHA-256 check.")
@@ -160,7 +163,7 @@ class ImageRuntime:
                 prompt_file = work / "prompt.txt"
                 prompt_file.write_text(prompt, encoding="utf-8")
                 args = ["--backend", "cuda0", "--params-backend", "cuda0", "--auto-fit", "off",
-                        "--model", str(CHECKPOINT), "--width", str(size), "--height", str(size),
+                        "--model", str(self.checkpoint), "--width", str(size), "--height", str(size),
                         "--prompt-file", str(prompt_file), "--steps", str(STEPS), "--seed", str(seed), "--output", str(render),
                         "--verbose"]
                 if image is not None:
@@ -187,7 +190,7 @@ class ImageRuntime:
                 except OSError:
                     raise HTTPException(503, "The CUDA runtime returned an unreadable image.") from None
                 (work / name).replace(self.output / name)
-                return {"url": "/api/images/files/" + name, "mode": mode, "model": MODEL, "backend": BACKEND,
+                return {"url": "/api/images/files/" + name, "mode": mode, "model": MODEL, "profile": IMAGE_ID, "backend": BACKEND,
                         "model_revision": MODEL_REV, "checkpoint_sha256": CHECKPOINT_SHA, "runtime_revision": RUNTIME_REV,
                         "device": gpu[1].strip(), "width": size, "height": size, "seed": seed, "steps": STEPS}
 

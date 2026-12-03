@@ -129,7 +129,7 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
         self.store.enable(self.cid, ["lookup"])
         client = AsyncMock()
         client.call.return_value = ("fixture-result", False)
-        async def inference(http, messages, tools):
+        async def inference(http, messages, tools, model):
             if messages[-1]["role"] == "tool":
                 self.assertEqual(messages[-1]["tool_call_id"], "call-1")
                 self.assertEqual(messages[-1]["content"], "fixture-result")
@@ -140,7 +140,7 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
                 yield {"tool_calls":[{"index":0,"function":{"arguments":':"example"}'}}]}
         with patch("studio_app.chat.deltas", inference):
             events = [e async for e in generate("a"*32, "Fixture question", self.store, client)]
-        client.call.assert_awaited_once_with(self.cid, "lookup", {"query":"example"})
+        client.call.assert_awaited_once_with(self.cid, "lookup", {"query":"example"}, read_only=False)
         self.assertEqual([e.get("status") for e in events if e["kind"] == "tool"], ["Calling","Completed"])
         self.assertEqual(events[-1]["kind"], "done")
         self.assertEqual(self.store.turns("a"*32)[0][0][-1]["content"], "Fixture answer.")

@@ -201,34 +201,51 @@ class Connectors:
             self.store.status(cid, "Discovering")
             self.jobs[cid] = asyncio.create_task(self.discover(cid))
 
+    @staticmethod
+    async def tool_list(session):
+        cursor, tools, seen = None, [], set()
+        while True:
+            page = await session.list_tools(cursor=cursor)
+            tools.extend(page.tools)
+            if len(tools) > 4096:
+                raise ConnectorError("The MCP tool catalog exceeded the discovery limit.")
+            cursor = page.nextCursor
+            if not cursor:
+                return tools
+            if cursor in seen:
+                raise ConnectorError("The MCP server repeated a discovery page.")
+            seen.add(cursor)
+
+    @staticmethod
+    def annotated_read(tool):
+        hints = tool.annotations
+        return bool(hints and hints.readOnlyHint is True and hints.destructiveHint is not True)
+
     async def discover(self, cid):
         try:
             async with asyncio.timeout(300), self.session(self.store.get(cid), interactive=True) as session:
-                cursor, tools, seen = None, [], set()
-                while True:
-                    page = await session.list_tools(cursor=cursor)
-                    tools.extend({"name": t.name, "description": t.description or "", "inputSchema": t.inputSchema}
-                                 for t in page.tools)
-                    cursor = page.nextCursor
-                    if not cursor:
-                        break
-                    if cursor in seen or len(tools) > 4096:
-                        raise ConnectorError("The MCP tool catalog exceeded the discovery limit.")
-                    seen.add(cursor)
+                tools = [{"name": t.name, "description": t.description or "", "inputSchema": t.inputSchema,
+                          "read_only": self.annotated_read(t)} for t in await self.tool_list(session)]
             self.store.discovered(cid, tools)
         except Exception as exc:
             self.store.status(cid, explain(exc) or "Discovery failed. Check MCP availability and sign-in settings.")
 
-    async def _call_result(self, cid, name, arguments):
+    async def _call_result(self, cid, name, arguments, *, read_only=False):
         row = self.store.get(cid)
         if not row or name not in row["enabled"] or row["status"] != "Connected":
             raise ConnectorError("Tool is disabled or disconnected.")
         try:
             async with asyncio.timeout(55), self.session(row) as session:
-                # Permissions may change during the network handshake.
+                if read_only:
+                    matches = [t for t in await self.tool_list(session) if t.name == name]
+                    if len(matches) != 1 or not self.annotated_read(matches[0]):
+                        raise ConnectorError("The server must declare this tool read-only for this profile.")
+                # The user can change permissions during connection or live discovery.
                 current = self.store.get(cid)
-                if name not in current["enabled"] or current["status"] != "Connected":
+                if not current or name not in current["enabled"] or current["status"] != "Connected":
                     raise ConnectorError("Tool was disabled before dispatch.")
+                if read_only and not any(t["name"] == name and t.get("read_only") is True for t in current["catalog"]):
+                    raise ConnectorError("Rediscover the read-only tool before using it with this profile.")
                 return await session.call_tool(name, arguments)
         except Exception as exc:
             raise ConnectorError(explain(exc) or "MCP call failed. Check the connector and sign-in.") from None
@@ -238,8 +255,8 @@ class Connectors:
         return result.structuredContent if result.structuredContent is not None else [
             item.text for item in result.content if item.type == "text"]
 
-    async def call(self, cid, name, arguments):
-        result = await self._call_result(cid, name, arguments)
+    async def call(self, cid, name, arguments, *, read_only=False):
+        result = await self._call_result(cid, name, arguments, read_only=read_only)
         text = json.dumps(self.result_data(result), ensure_ascii=False)
         if len(text) > 5600:
             text = text[:5600] + "… [tool output shortened for the local context]"

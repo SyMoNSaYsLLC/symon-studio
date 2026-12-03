@@ -7,7 +7,7 @@
 | `llama-b12909-bin-win-cuda-13.5-x64.zip` | 234150524 | `c6f4cb461c32fa43694f23dccc6b1300beab1d9ca141b2ff584c6fe97e949fb6` |
 | `cudart-llama-bin-win-cuda-13.5-x64.zip` | 426314199 | `c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba` |
 
-`launch.py` starts one model process in a Windows kill-on-close job. It checks that CUDA0 identifies the RTX 5070 Ti, that every offloadable layer is on the GPU, that model/compute/KV buffers are positive, and that the same child owns the model listener and advertises the alias. One generation slot, 4,096 tokens, fit off, GPU layers 999. Startup fails if evidence is missing. The model uses its embedded Jinja chat template. Studio passes the model's tool messages back through this template.
+`launch.py` starts one model process in a Windows kill-on-close job. It checks that CUDA0 identifies the RTX 5070 Ti, that every offloadable layer is on the GPU, that model/compute/KV buffers are positive, and that the same child owns the model listener and advertises the alias. One generation slot, 4,096 tokens, fit off, GPU layers 999. Startup fails if evidence is missing. The default 20B uses its embedded Jinja chat template. Each optional profile selects its reviewed artifacts and tool policy through the [manifest](model-profiles.json). The [Windows profile runbook](../docs/windows-model-profiles.md) covers Dolphin tool formatting, changing models and restoring the default.
 
 For an update, pin immutable model and release revisions, sizes and SHA-256 values, confirm Windows x64 driver compatibility, then repeat the clean-checkout acceptance. Keep the Linux bundle's provenance through Git history.
 

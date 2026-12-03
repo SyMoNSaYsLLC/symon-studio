@@ -71,7 +71,7 @@ Do not chain Q5 into Q4. Optional importance-matrix quantization needs represent
 1. Inspect architecture, tensor inventory, quantization, tokenizer and chat template. For metadata-only branding, require a byte-identical tensor payload rather than just matching tensor counts.
 2. Run each candidate alone on IPv4 loopback with the same runtime, GPU settings and context. Save raw offload logs, peak VRAM and post-shutdown memory. Record first visible text latency and tokens/sec across repeated matched prompts.
 3. Compare correctness against the source or high-precision baseline. Test the required chat template, structured output, and a real read-only MCP call where appropriate. A successful GPU load does not prove tool calling.
-4. Record the winning artifact and checksum in a model card. The standard Studio launcher currently allowlists known hashes; a new candidate needs a reviewed runtime profile and checksum update. The environment variable alone will not bypass that guard.
+4. Record the winning artifact and checksum in a model card. Add its ordered artifacts, hashes, runtime, context and tool policy to the [profile manifest](../../runtime/model-profiles.json). Follow the [Windows profile runbook](../../docs/windows-model-profiles.md) to qualify the alias in Studio before enabling it for others.
 5. Check the promoted candidate through Studio, preserve applicable notices, and leave the known-good Symon 20B available for rollback.
 
 These are reusable instructions. No additional model was downloaded or quantized while preparing this guide.

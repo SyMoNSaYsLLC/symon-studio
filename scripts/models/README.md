@@ -1,5 +1,9 @@
 # Model scripts
 
+## Download a pinned optional profile
+
+From the checkout, run `.\.venv\Scripts\python.exe scripts\models\download_profile.py uncensored_symon-1.0`. The helper checks existing files, downloads missing artifacts at the reviewed revision, and verifies every byte count and SHA-256 before publishing each file. A mismatch or a previous partial file stops the command for inspection. See the [profile runbook](../../docs/windows-model-profiles.md) for other aliases and the model directory override.
+
 ## Test-ModelArtifact.ps1
 
 **Purpose:** Compare a local file with an expected SHA-256. No downloads or writes.

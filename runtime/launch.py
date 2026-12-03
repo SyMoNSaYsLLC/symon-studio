@@ -7,11 +7,31 @@ import uuid
 
 import psutil
 import win32api
+import win32event
 import win32job
 
-from .config import ALIAS, BIN, HOST, MODEL_PORT, STUDIO_PORT, model_digest, model_path
-from .gpu import Evidence, GPU, LaunchError, check_model, child_env, select_gpu
+from .config import BIN, HOST, MODEL_PORT, STUDIO_PORT
+from .gpu import Evidence, GPU, LaunchError, child_env, select_gpu
 from .health import ProbeError, has_model, ready
+from .profiles import get_profile, resolve_artifacts, verified_chat_template
+
+
+PROFILE_MUTEX = r"Local\SymonStudio-NativeGpuProfile"
+
+
+@contextmanager
+def native_profile_lock():
+    """Reserve native GPU mode through startup, serving and shutdown in this Windows session."""
+    handle = win32event.CreateMutex(None, False, PROFILE_MUTEX)
+    try:
+        if win32event.WaitForSingleObject(handle, 0) not in (win32event.WAIT_OBJECT_0, win32event.WAIT_ABANDONED):
+            raise LaunchError("A Studio GPU profile is already starting or running.")
+        try:
+            yield
+        finally:
+            win32event.ReleaseMutex(handle)
+    finally:
+        win32api.CloseHandle(handle)
 
 
 def check_ports():
@@ -31,20 +51,32 @@ def supervise(child):
 
 
 @contextmanager
-def serving_model():
+def serving_model(profile=None):
+    if profile is None:
+        profile = get_profile()
+    if profile.runtime != "llama.cpp":
+        raise LaunchError("Choose a verified chat profile for llama.cpp.")
+    with native_profile_lock(), _serve_chat(profile) as model:
+        yield model
+
+
+@contextmanager
+def _serve_chat(profile):
     check_ports()
-    path = model_path()
     print("Verifying model checksum and CUDA device…", flush=True)
-    check_model(path, model_digest(path))
+    template = verified_chat_template(profile)
+    path = resolve_artifacts(profile)[0]
     binary = str(BIN / "llama-server.exe")
     env = child_env()
     devices = subprocess.run([binary, "--list-devices"], env=env, capture_output=True,
                              text=True, errors="replace", timeout=30, check=True)
     select_gpu(devices.stdout + devices.stderr, "CUDA0", GPU)
     args = [binary, "--model", str(path), "--device", "CUDA0", "--n-gpu-layers", "999",
-            "--fit", "off", "--ctx-size", "4096", "--parallel", "1", "--host", HOST,
-            "--port", str(MODEL_PORT), "--alias", ALIAS, "--jinja", "--offline",
+            "--fit", "off", "--ctx-size", str(profile.context), "--parallel", "1", "--host", HOST,
+            "--port", str(MODEL_PORT), "--alias", profile.id, "--jinja", "--offline",
             "--verbosity", "4", "--no-webui", "--no-agent", "--no-ui-mcp-proxy"]
+    if template is not None:
+        args.extend(["--chat-template-file", str(template)])
     evidence = Evidence("CUDA0", GPU)
     child = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, errors="replace",
@@ -69,7 +101,7 @@ def serving_model():
                 try:
                     listeners = [c.laddr for c in psutil.Process(child.pid).net_connections(kind="tcp")
                                  if c.status == psutil.CONN_LISTEN]
-                    if listeners == [(HOST, MODEL_PORT)] and ready(MODEL_PORT) and has_model(MODEL_PORT, ALIAS):
+                    if listeners == [(HOST, MODEL_PORT)] and ready(MODEL_PORT) and has_model(MODEL_PORT, profile.id):
                         break
                 except ProbeError:
                     pass
@@ -77,7 +109,7 @@ def serving_model():
         else:
             raise LaunchError(f"GPU verification timed out. Selected={selected}, layers={layers}, "
                               f"missing CUDA buffers={evidence.missing_cuda_buffers()}")
-        proof = {"device": GPU, "layers": list(layers), "context": 4096,
+        proof = {"device": GPU, "layers": list(layers), "context": profile.context,
                  "buffers_mib": dict(evidence.cuda_buffers)}
         print(f"{GPU} · {layers[0]}/{layers[1]} GPU layers · {evidence.cuda_buffers} MiB", flush=True)
         yield child, proof

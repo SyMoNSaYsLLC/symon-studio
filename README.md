@@ -17,6 +17,7 @@ Follow only the branch your task needs. Each guide points back or onward.
 - **Connectors and agents:** [connector implementation](services/connectors/README.md), or [agents](agents/placehere.md) → [prompts](prompts/placehere.md) → [skills](skills/placehere.md). [RAG prompts](prompts/rag/placehere.md) are only needed for retrieval work.
 - **CLI and loopback gateway:** [Windows build and health check](native/symon-cli/README.md).
 - **Local workspace access:** [symonconf PowerShell and opt-in MCP setup](services/connectors/workspace/README.md).
+- **Switch models on Windows:** [Dolphin chat, coder comparison, SDXL, and return to 20B](docs/windows-model-profiles.md). Open **Models** in Studio for the active alias, available profiles and restart command.
 - **GPU images:** [Windows image setup, model pins, and both image modes](docs/windows-images.md).
 - **Sign in with Symon:** [local OpenID Connect pilot](services/identity/README.md).
 - **Other engines or deployment:** [native engine reference](docs/native-runtime-reference.md), [vLLM lab](docs/vllm-lab.md), and [deployment](deploy/README.md) are separate from the working Windows quick path.

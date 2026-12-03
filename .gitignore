@@ -52,6 +52,7 @@ __pycache__/
 !/models/cards/README.md
 !/models/cards/MODEL-ONBOARDING.md
 !/models/cards/symon-1.0-20b.md
+!/models/cards/windows-model-profiles.md
 !/models/cards/LICENSE.txt
 !/models/cards/USAGE_POLICY.txt
 /data/

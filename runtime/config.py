@@ -31,20 +31,29 @@ def model_digest(path: Path) -> str:
     return MODEL_SHA
 
 
-def model_path():
-    override = os.environ.get("SYMON_MODEL_FILE")
-    file = Path(override).expanduser() if override else None
-    dest = file.parent if file else Path(os.environ.get("SYMON_MODEL_DIR", HOME / "models")).expanduser()
-    if not dest.is_absolute():
-        raise ValueError("SYMON_MODEL_DIR must be an absolute local directory.")
-    dest = dest.resolve()
+def checked_model_path(root: Path, relative: str) -> Path:
+    """Resolve a model path under an approved unsynced local root (also used before download)."""
+    if not root.is_absolute() or str(root).startswith(("\\\\", "//")) or root.resolve() != root:
+        raise ValueError("Choose an absolute local model directory without links or traversal.")
+    parts = relative.split("/")
+    if any(p in {"", ".", ".."} or ":" in p or "\\" in p for p in parts):
+        raise ValueError("Artifact paths must be relative to the model directory.")
+    candidate = root.joinpath(*parts)
+    if candidate.resolve() != candidate or not candidate.is_relative_to(root):
+        raise ValueError("Model artifacts cannot use links or escape the model directory.")
+
+    managed = root == ROOT / "models" and (ROOT / ".git").exists()
     sync_roots = [
         Path(value).resolve() for key, value in os.environ.items()
         if key.lower().startswith("onedrive") and value and Path(value).is_absolute()
     ]
-    candidate = dest / (file.name if file else MODEL_NAME)
-    managed_models = dest == ROOT / "models" and (ROOT / ".git").exists()
-    if managed_models:
+    if ((candidate.is_relative_to(ROOT) and not managed)
+            or any((p / ".git").exists() for p in candidate.parents if not (managed and p == ROOT))
+            or any(candidate.is_relative_to(p) for p in sync_roots)
+            or any(p.lower() in {"onedrive", "my drive", "dropbox", "google drive", "icloud drive"}
+                   for p in candidate.parts)):
+        raise ValueError("Choose an unsynced local model directory outside Git.")
+    if managed:
         try:
             ignored = subprocess.run(
                 ["git", "-C", str(ROOT), "check-ignore", "-q", "--", str(candidate)],
@@ -54,13 +63,15 @@ def model_path():
             ignored = False
         if not ignored:
             raise ValueError("The local model must be excluded from Git and not tracked.")
-    if ((dest.is_relative_to(ROOT) and not managed_models)
-            or any(dest.is_relative_to(p) for p in sync_roots)
-            or any((p / ".git").exists() for p in (dest, *dest.parents)
-                   if not (managed_models and p == ROOT))
-            or any(part.lower() in {"onedrive", "my drive", "dropbox", "google drive", "icloud drive"}
-                   for part in dest.parts) or str(dest).startswith("\\\\")):
-        raise ValueError("Choose an unsynced local model directory outside Git.")
-    if file and (not file.is_absolute() or file.is_symlink() or file.suffix.lower() != ".gguf"):
-        raise ValueError("SYMON_MODEL_FILE must point to a local, existing GGUF.")
     return candidate
+
+
+def model_path():
+    override = os.environ.get("SYMON_MODEL_FILE")
+    if override:
+        file = Path(override).expanduser()
+        if not file.is_absolute() or file.suffix.lower() != ".gguf":
+            raise ValueError("SYMON_MODEL_FILE must point to an absolute local GGUF.")
+        return checked_model_path(file.parent, file.name)
+    root = Path(os.environ.get("SYMON_MODEL_DIR", HOME / "models")).expanduser()
+    return checked_model_path(root, MODEL_NAME)

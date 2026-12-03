@@ -80,3 +80,7 @@ nav.ns-tabs{display:block;margin:0}
 }
 #image-result img { display:block; width:100%; height:auto; border-radius:8px; }
 #image-result .cta { width:fit-content; }
+
+.model-picker { margin-top:24px; max-width:48rem; }
+.model-picker select { width:100%; margin:.5rem 0; padding:.6rem; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; }
+.model-picker code { overflow-wrap:anywhere; user-select:all; }

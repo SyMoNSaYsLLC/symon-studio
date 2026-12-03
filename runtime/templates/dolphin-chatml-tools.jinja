@@ -1,0 +1,15 @@
+{%- for message in messages -%}
+    {{- '<|im_start|>' + message.role + '\n' -}}
+    {%- if message.content is string -%}{{- message.content -}}{%- endif -%}
+    {%- if loop.first and tools -%}
+        {{- '\n\nYou have access to these Studio functions. Answer ordinary questions and arithmetic directly. Call a function only when the user needs the particular external data it provides. If a function is needed, output <tool_call>{"name":"function_name","arguments":{}}</tool_call> with its exact name and arguments. Wait for the result, then answer in plain text.\n' -}}
+        {%- for tool in tools -%}{{- tool.function | tojson -}}{{- '\n' -}}{%- endfor -%}
+    {%- endif -%}
+    {%- for call in message.tool_calls -%}
+        {{- '<tool_call>{"name":' -}}{{- call.function.name | tojson -}}{{- ',"arguments":' -}}
+        {%- if call.function.arguments is string -%}{{- call.function.arguments -}}{%- else -%}{{- call.function.arguments | tojson -}}{%- endif -%}
+        {{- '}</tool_call>' -}}
+    {%- endfor -%}
+    {{- '<|im_end|>\n' -}}
+{%- endfor -%}
+{%- if add_generation_prompt -%}{{- '<|im_start|>assistant\n' -}}{%- endif -%}

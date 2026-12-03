@@ -8,7 +8,10 @@ def main():
     cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "launch-images", "prepare-host", "status",
                                        "server", "gaming", "restore-display", "_guard"])
     cli.add_argument("session", nargs="?", help=argparse.SUPPRESS)
+    cli.add_argument("--profile", help="Reviewed profile ID for launch (defaults to symon-1.0-20b).")
     args = cli.parse_args()
+    if args.profile is not None and args.action not in {"launch", "launch-images"}:
+        cli.error("--profile is only valid with launch or launch-images")
     if args.action == "_guard":
         if not args.session:
             cli.error("_guard requires a session ID")
@@ -21,27 +24,40 @@ def main():
         download.model()
     elif args.action == "download-runtime":
         download.runtime()
-    elif args.action == "launch-images":
-        from runtime.config import STUDIO_URL
-        from studio_app.api import create_app
-        from studio_app.images import ImageRuntime
-        from studio_app.server import serve
-
-        print(f"Open {STUDIO_URL}/#images · Ctrl+C to stop image mode", flush=True)
-        serve(create_app(None, None, images=ImageRuntime()))
-    elif args.action == "launch":
-        from runtime.config import BIN, STUDIO_URL
-
-        binary = BIN / "llama-server.exe"
-        if not binary.is_file():
-            cli.exit(1, f"Pinned Windows CUDA runtime is missing at {binary}. "
-                     "Run studio.py download-runtime before launching.\n")
-        from runtime.launch import serving_model
+    elif args.action in {"launch", "launch-images"}:
+        from runtime.config import ALIAS, BIN, STUDIO_URL
+        from runtime.profiles import IMAGE_ID, get_profile, resolve_artifacts
         from studio_app.api import create_app
         from studio_app.server import serve
-        with serving_model() as (process, evidence):
-            print(f"Open {STUDIO_URL} · Ctrl+C to stop both servers", flush=True)
-            serve(create_app(process, evidence))
+
+        default_id = IMAGE_ID if args.action == "launch-images" else ALIAS
+        profile = get_profile(default_id if args.profile is None else args.profile)
+        if args.action == "launch-images" and profile.id != IMAGE_ID:
+            cli.error("launch-images requires the Studio image profile")
+        if profile.reason:
+            cli.exit(1, profile.reason + "\n")
+        if profile.runtime == "stable-diffusion.cpp":
+            from runtime.launch import check_ports, native_profile_lock
+            from studio_app.images import ImageRuntime
+
+            with native_profile_lock():
+                check_ports()
+                checkpoint, = resolve_artifacts(profile)
+                images = ImageRuntime(checkpoint=checkpoint)
+                if reason := images.missing():
+                    cli.exit(1, reason + "\n")
+                print(f"Open {STUDIO_URL}/#images · {profile.label} · Ctrl+C to stop", flush=True)
+                serve(create_app(None, None, images=images, profile=profile))
+        elif profile.runtime == "llama.cpp":
+            if not (BIN / "llama-server.exe").is_file():
+                cli.exit(1, "Pinned Windows CUDA runtime is missing. Run studio.py download-runtime.\n")
+            from runtime.launch import serving_model
+
+            with serving_model(profile) as (process, evidence):
+                print(f"Open {STUDIO_URL} · {profile.id} · Ctrl+C to stop both servers", flush=True)
+                serve(create_app(process, evidence, profile=profile))
+        else:
+            cli.exit(1, "This profile does not have a registered Windows adapter.\n")
     else:
         from runtime import host
         from runtime import display

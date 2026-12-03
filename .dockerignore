@@ -1,6 +1,7 @@
 *
 !runtime/
 !runtime/*.py
+!runtime/model-profiles.json
 !studio_app/
 !studio_app/*.py
 !services/
