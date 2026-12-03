@@ -23,6 +23,8 @@ Follow only the branch your task needs. Each guide points back or onward.
 
 ## Start on this PC
 
+The `S:\` paths below are specific to the SYMON workstation. On a new PC, follow [Set up a fresh checkout](#set-up-a-fresh-checkout).
+
 Use native Windows. It does not require Docker, WSL, or a public proxy.
 
 ~~~powershell

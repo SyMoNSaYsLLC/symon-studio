@@ -14,6 +14,8 @@ PowerShell smoke test:
 
 For a local stdio MCP client, set command to the same Python and args to -B and the absolute path to server.py. This does not modify any client automatically.
 
+Claude Desktop is optional. To use it, copy the `symon-conda` entry from the [example configuration](claude_desktop_config.example.json) into your `mcpServers` object. Replace both occurrences of `C:/path/to/symon-studio` with your checkout's absolute path, including the drive letter. Use forward slashes as shown, even if the path contains spaces.
+
 ## CUDA Programming Guide lookup
 
 The index covers the 23 features and 9 technical appendices supplied from the [NVIDIA CUDA Programming Guide](https://docs.nvidia.com/cuda/cuda-programming-guide/). The MCP returns original short summaries and official links. It works offline and does not fetch, cache, or republish entire pages.
