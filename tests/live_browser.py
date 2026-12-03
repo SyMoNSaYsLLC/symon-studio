@@ -11,9 +11,9 @@ KALSHI = "https://symoneural.com/mcp/kalshi"
 LEARN = "https://learn.microsoft.com/api/mcp"
 
 
-def submit(page, prompt):
+def submit(page, prompt, origin=URL):
     # Observe the response used by the page itself, including individual deltas.
-    with page.expect_response(lambda r: r.url == URL + "/api/chat" and r.request.method == "POST") as pending:
+    with page.expect_response(lambda r: r.url == origin + "/api/chat" and r.request.method == "POST") as pending:
         page.get_by_label("Message Symon").fill(prompt)
         page.get_by_role("button", name="Send message").click()
     response = pending.value
@@ -44,6 +44,16 @@ def add(page, url):
 def run(args):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=not args.visible)
+        if args.layout:
+            if __package__:
+                from .live_layout import run_layout
+            else:
+                from live_layout import run_layout
+            try:
+                run_layout(browser, f"http://127.0.0.1:{args.port}", args.layout_evidence, submit)
+            finally:
+                browser.close()
+            return
         page = browser.new_page(viewport={"width":1280,"height":820})
         page.set_default_timeout(120000)
         page.goto(URL)
@@ -82,9 +92,16 @@ if __name__ == "__main__":
     targets = parser.add_mutually_exclusive_group(required=True)
     targets.add_argument("--kalshi-tool", choices=["search_markets", "get_market", "get_balance", "get_positions", "get_fills"])
     targets.add_argument("--microsoft-learn", action="store_true", help="Run an independent Microsoft Learn check.")
+    targets.add_argument("--layout", action="store_true", help="Verify a real chat and the responsive workspace in Edge.")
+    parser.add_argument("--port", type=int, default=8765, help="Studio loopback port for --layout (default 8765).")
+    parser.add_argument("--layout-evidence", type=Path, help="New directory for layout screenshots and a JSON receipt.")
     parser.add_argument("--prompt")
     parser.add_argument("--screenshot", type=Path)
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535 or (not args.layout and (args.port != 8765 or args.layout_evidence)):
+        parser.error("Choose a valid local port and use --port and --layout-evidence only with --layout.")
+    if args.layout and (args.prompt or args.screenshot):
+        parser.error("--layout supplies its own prompt and uses --layout-evidence for screenshots.")
     if args.kalshi_tool and not args.prompt:
         parser.error("--kalshi-tool requires --prompt")
     run(args)
