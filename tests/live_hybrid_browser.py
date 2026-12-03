@@ -144,6 +144,7 @@ def main():
         finally:
             browser.close()
     report = {"completed_utc": datetime.now(UTC).isoformat(), "browser": "Microsoft Edge", "origin": ORIGIN,
+              "run_id": shown["run_id"],
               "model": args.expect, "backend": shown["backend"], "os": shown["os"], "layers": shown["layers"],
               "runtime_sha256": shown["runtime_sha256"], "model_sha256": shown["model_sha256"],
               "projector_sha256": shown.get("projector_sha256"), "context": shown["context"], "cases": cases}

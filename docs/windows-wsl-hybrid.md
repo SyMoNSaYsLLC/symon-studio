@@ -76,13 +76,13 @@ SYMON’s Debian guest has KDE Plasma 6.3.6, Kate 25.04.3 and Konsole 25.04.2. K
 
 ## Launch the hybrid session
 
-**PowerShell A** owns the Linux engine. Run the checkout setup block at the top first. For the high-memory 20B profile, this requests 131,072 tokens, one slot, a logical batch of 2,048 and microbatch 512. The engine verifies the effective context and slot count from its own API, reads both batch sizes from the real startup log, and checks that KV banks are on CUDA0 before signing readiness. The Windows attacher independently checks the selected WSL2 distro and process identity.
+**PowerShell A** owns the Linux engine. Run the checkout setup block at the top first. For the high-memory 20B profile, this requests 131,072 tokens, one slot, a logical batch of 2,048 and the commissioned microbatch of 1,024. The engine verifies the effective context and slot count from its own API, reads both batch sizes from the real startup log, and checks that KV banks are on CUDA0 before signing readiness. The Windows attacher independently checks the selected WSL2 distro and process identity.
 
 ~~~powershell
 $distro = 'SymonDebianLab'
 $alias = 'symon-1.0-20b'
 $run = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" ([guid]::NewGuid().ToString('N'))
-& $py -B -m runtime.hybrid_studio prepare --profile $alias --context 131072 --ubatch 512 --run-dir $run
+& $py -B -m runtime.hybrid_studio prepare --profile $alias --context 131072 --ubatch 1024 --run-dir $run
 if ($LASTEXITCODE) { throw 'Hybrid session preparation failed.' }
 $linuxRoot = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u $root).Trim()
 $linuxModels = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u $env:SYMON_MODEL_DIR).Trim()
@@ -171,3 +171,38 @@ $studioLan = Read-Host 'LAN address of SYMON'
 ~~~
 
 On SYMON, receipts are under reports/wsl-live-20261203-postboot. Each real profile load has its own readiness, raw engine CUDA log and shutdown evidence when stopped. The acceptance directories include Edge, transcript reload, validated GPU and network receipts. These operator-local evidence files and model weights are excluded from Git.
+
+### Sustained 131k comparison
+
+On December 3, 2026, Windows build `b12909-04586184c` and Debian engine `symoneural-llm-619b918f` ran one at a time on the same RTX 5070 Ti. Both used the pinned branded 20B GGUF, 25/25 GPU layers, a 131,072-token slot, logical batch 2,048 and microbatch 512. Each workload used identical request settings on both backends. The HTTP client ran on Windows.
+
+| Measured result | Native Windows | Debian WSL2 |
+| --- | ---: | ---: |
+| Correct short replies / measured time | 1,110 / 900.3 s | 1,044 / 900.5 s |
+| Median short-reply decode | 199.93 tokens/s | 188.28 tokens/s |
+| Median time to first streamed token / first visible answer | 99 / 639 ms | 109 / 683 ms |
+| Short-reply peak board memory / GPU temperature | 15,512 MiB / 69.4 °C | 15,438 MiB / 68.4 °C |
+| Exact ledger retrievals / measured time | 7 / 189.6 s | 6 / 202.2 s |
+| Median ledger prompt processing | 4,568.81 tokens/s | 3,671.08 tokens/s |
+| Median time to first visible ledger answer | 27.00 s | 33.61 s |
+| Ledger peak board memory / GPU temperature | 15,471 MiB / 80.5 °C | 15,409 MiB / 77.6 °C |
+
+Every ledger request evaluated 120,054 uncached prompt tokens and returned the exact middle-record marker. Each timed interval included its final complete request. Board memory includes other GPU clients. Neither backend reported a hardware or software thermal slowdown in the one-second telemetry samples. The four local receipt directories are `thermal-native-131k`, `thermal-debian-131k`, `thermal-native-prefill` and `thermal-debian-prefill`.
+
+### Debian microbatch selection
+
+With the desktop on Radeon, the 20B ran each microbatch on the RTX at the same 131,072-token context. Every retrieval verified the middle record in 120,054 uncached input tokens. All model layers and both KV banks stayed on CUDA. Board-memory readings include other GPU clients.
+
+| Microbatch | Correct long requests | Median prompt tokens/s | Median decode with long prompt, tokens/s | Peak board memory | WDDM shared memory during retrieval |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 6/6 | 3,671.08 | 104.21 | 15,409 MiB | 260–262 MiB |
+| 1,024 | 6/6 | 3,682.47 | 103.70 | 15,650 MiB | 400–402 MiB |
+| 2,048 | 5/5 | 3,188.43 | 85.33 | 15,733 MiB | 803–804 MiB |
+
+The fresh 1,024-microbatch session completed 1,045 correct short replies in 900.1 seconds. Median engine decode was 188.50 tokens/s and the 95th-percentile time to first visible text was 700 ms. At 512 the comparable results were 188.28 tokens/s and 701 ms. At 2,048, long prompt processing fell to 3,188.43 tokens/s.
+
+At 1,024, sustained short generation peaked at 68.6 °C. The long retrievals averaged 97.7% GPU utilization and 280 W, reached 100% utilization and 77.9 °C, and drove the two reported GPU fans to 2,224 and 2,221 RPM. The GPU reported its software power cap in 174 of 200 long-workload samples, with zero sampled thermal slowdowns.
+
+**The commissioned Debian setting is 1,024.** Before the second sustained run, we set tolerances of 2% for median generation and prefill throughput and 5% for 95th-percentile first-visible latency, with all replies correct and zero hardware or software thermal slowdown samples. The larger setting was preferred when it passed every check. The selection applies to this model and this machine with one active user. The ordinary native Windows profile retains its default settings.
+
+After a fresh launch at that setting, installed Microsoft Edge sent the 394,159-byte ledger through Windows Studio. The answer arrived in nine text chunks and reloaded with the full prompt. A second chat answered the arithmetic control in eight chunks and reloaded. The model then called the enabled local source reader and streamed the correct runtime identifier in 21 chunks. The temporary tool grant was cleared afterward.

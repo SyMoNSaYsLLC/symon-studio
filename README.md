@@ -15,7 +15,7 @@ Follow only the branch your task needs. Each guide points back or onward.
 - **Symon development:** [connect source tools to chat](docs/symon-development.md), [use an image in chat](docs/windows-vision.md), [train and evaluate a LoRA adapter](scripts/training/README.md), or [compare the measured GPU results](docs/model-development-evaluation.md).
 
 - **Model files and adapters:** [cards](models/cards/README.md) → [onboarding](models/cards/MODEL-ONBOARDING.md). The [routing adapter lab](scripts/training/README.md) includes held-out scores and load commands.
-- **Windows UI with a Linux CUDA engine:** [WSL2 setup, isolated launch, acceptance and rollback](docs/windows-wsl-hybrid.md).
+- **Windows Studio with Debian CUDA inference.** [Set up WSL2, launch the 131,072-token RTX profile, compare measured performance and switch back to native Windows](docs/windows-wsl-hybrid.md).
 - **Tools and troubleshooting:** [scripts](scripts/README.md) → [workstation tools](tools/README.md). The [workspace map](docs/windows-workspace.md) identifies local folders that a clean clone does not include.
 - **Connectors and agents:** [connector implementation](services/connectors/README.md), or [agents](agents/placehere.md) → [prompts](prompts/placehere.md) → [skills](skills/placehere.md). [RAG prompts](prompts/rag/placehere.md) are only needed for retrieval work.
 - **CLI and loopback gateway:** [Windows build and health check](native/symon-cli/README.md).

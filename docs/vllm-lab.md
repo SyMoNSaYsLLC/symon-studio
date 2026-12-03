@@ -56,7 +56,11 @@ $run = Join-Path $env:LOCALAPPDATA ('SymonStudio\vllm-runs\lab-' + (Get-Date -Fo
 .\.venv\Scripts\python.exe -B -m runtime.vllm_studio symon-qwen-lab --distro SymonDebianLab --run-dir $run
 ~~~
 
-Open `http://127.0.0.1:18766/`. Studio checks Microsoft's localhost forwarder, the guest listener, pinned version and alias, and a real completion. WSL per-process NVML values can be unavailable. The model worker answers a fresh challenge with live PyTorch CUDA allocator bytes over a private Unix socket. Studio checks kernel-reported peer credentials, process ancestry, cgroup, start times, model and adapter hashes, and the sole loopback listener on port 18191. Whole-device VRAM in `nvidia-smi` includes other allocations. Ctrl+C in the Windows terminal stops Studio. Ctrl+C in the Debian server terminal stops vLLM and releases its allocations.
+### Windows Studio with the WSL2 model worker
+
+Open `http://127.0.0.1:18766/` in Windows Edge. Windows Studio sends chat requests through Microsoft's localhost forwarder to the Debian vLLM server at `127.0.0.1:18191`. Before serving the UI it verifies the listener, pinned vLLM version, selected alias and a real completion. [Debian launcher](../scripts/training/vllm_wsl.sh) · [Windows attach](../runtime/vllm_studio.py)
+
+The Debian model worker answers a fresh challenge over its private Unix socket with live PyTorch CUDA allocator bytes. Studio checks kernel-reported peer credentials, process ancestry, cgroup, start times, model and adapter hashes, and the sole loopback listener on port 18191. Whole-device VRAM in `nvidia-smi` includes other allocations. Ctrl+C in the Windows terminal stops Studio. Ctrl+C in the Debian server terminal stops vLLM and releases its allocations. [Model worker](../runtime/vllm_worker.py) · [Allocator and ownership checks](../runtime/vllm_wsl_probe.py)
 
 For the Edge check, use a Windows Studio Python environment with Playwright and Edge installed. In a second Windows PowerShell at the checkout, set `$run` to the running session's directory and choose a new receipt under `reports`. The test streams an arithmetic answer, reopens the saved chat and confirms the new row in the disposable store.
 
@@ -79,6 +83,12 @@ Debian 13.5 Trixie on WSL2 kernel 6.18.58.1 ran vLLM 0.34.0, PyTorch 2.14.0 (CUD
 These two short streams measured request latency. Their three-token totals are too small to estimate sustained generation throughput. The routing adapter remains a lab profile because instruction retention fell. Only the base alias was exercised through Edge in this vLLM run. The original Qwen base, adapter and tokenizer hashes were verified before loading; this run did not retrain or convert weights.
 
 Whole-device VRAM was 888 MiB before launch, 6,703 MiB after load and 888 MiB after shutdown. The authenticated CUDA worker reported 992.01 MiB through PyTorch's allocator. Sampling at 300 ms recorded a maximum of 6,703 MiB and 14% GPU utilization. The selected attention backend was Triton; optional FlashInfer and DeepGEMM kernels were unavailable. The Windows and guest TCP tables showed both private ports closed after teardown. Evidence on SYMON lives in `reports/wsl-live-20261203-postboot/vllm-run-1/`, including `vllm.raw.log`, `gpu.csv`, `receipt.json`, `edge.json`, and `final-cleanup.json`.
+
+### Fresh engine and adapter reload
+
+A second launch used the foreground script committed at `757fec4` with the corrected TCP preflight. The API and CUDA worker both had new process start times. Checkpoint, adapter and fixture hashes matched run 1. The base again scored **0/6** and the adapter **5/6** on held-out routing. The instruction controls again scored **1/3** and **0/3**. Windows Edge streamed the correct base answer in 14 text deltas and reloaded the saved turn from a new chat store.
+
+On the repeat, time to first text was 95.84 ms for the base and 103.31 ms for the adapter. Both direct arithmetic streams returned `56`. With three completion tokens each, end-to-end rates were 19.47 and 15.17 tokens/s. Board memory was 869 MiB before launch, 6,669 MiB after load, 6,687 MiB at sampled peak and 873 MiB after shutdown. The worker allocator again reported 992.01 MiB. Both owned processes exited and ports 18191 and 18766 closed in Windows and Debian. The repeat receipts use the same filenames in the sibling `vllm-run-2/` directory.
 
 ## Standalone Linux experiment on a new host
 
@@ -109,7 +119,7 @@ Expect content `4`. Repeat with `"stream":true` and `curl --no-buffer` to see th
 
 Once the small native model passes, repeat with a pinned `openai/gpt-oss-20b` snapshot only if the installed vLLM release supports its format on the target and weights, KV cache and runtime buffers fit. Test every new model against the same prompts before proposing integration. [vLLM supported models](https://docs.vllm.ai/en/stable/models/supported_models/).
 
-## Attach the Studio UI to the vLLM adapter lab
+## Optional native Linux Studio and vLLM on port 8091
 
 Use the [pinned training and serving procedure](../scripts/training/README.md) to start vLLM 0.34.0 on Linux at `127.0.0.1:8091` with the aliases `symon-qwen-lab` and `symon-lora-lab`. Use a separate terminal and Studio environment for the UI. At the checkout root:
 
