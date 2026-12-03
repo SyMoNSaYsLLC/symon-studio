@@ -64,7 +64,7 @@ By default Studio looks under `%LOCALAPPDATA%\SymonStudio\models`, or uses the a
 
 ### Set up a fresh checkout
 
-Use Windows x64, Git, CPython 3.14 x64, a compatible NVIDIA driver, and an unsynced local checkout. Clone into a new empty location if you do not already have the repo. Allow about 12 GiB for the default model plus space for the runtime and environment. The repository is private; sign in to GitHub through your normal Git credential manager. No pre-existing Studio checkout, build output or weights are required.
+Use Windows x64, Git, CPython 3.14 x64, a compatible NVIDIA driver, and an unsynced local checkout. Clone into a new empty location if you do not already have the repo. Allow about 12 GiB for the default model plus space for the runtime and environment. The commands below start from the public source repository.
 
 ~~~powershell
 git clone https://github.com/SyMoNSaYsLLC/symon-studio.git

@@ -13,5 +13,17 @@ For an update, pin immutable model and release revisions, sizes and SHA-256 valu
 
 For Compose, `host.py` owns project lifecycle, memory checks and the display watchdog. `display.py` uses Windows CCD to capture, validate, apply and restore the original paths and mode arrays. `container_model.py` starts and probes the first-party ELF engine inside WSL 2. Use the native binary only for the explicit comparison workflow.
 
+## Standalone Windows display switch
+
+From the checkout, run the following as the interactive desktop user. The first command saves the current two-monitor layout, selects the AMD DisplayPort monitor as the sole primary display, and leaves both GPU adapters enabled. A per-user guard monitors the target while you run native or WSL Studio. The second command restores the original layout, position and refresh rates.
+
+```powershell
+.\.venv\Scripts\python.exe -B studio.py server-display
+# When finished
+.\.venv\Scripts\python.exe -B studio.py restore-display
+```
+
+If the AMD monitor disconnects, the guard attempts to restore visibility on the saved NVIDIA output. Reconnect both original monitors and repeat `restore-display` to recover the full layout. An existing snapshot belonging to another session must be resolved by its owner first.
+
 <!-- repo-navigation -->
 **Previous:** [Studio backend](../studio_app/README.md) · **Next:** [follow the request into llama.cpp](../docs/native-runtime-reference.md) · [All routes](../README.md#follow-the-project)

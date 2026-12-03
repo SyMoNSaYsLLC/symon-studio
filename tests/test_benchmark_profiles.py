@@ -24,10 +24,27 @@ class BenchmarkMatrix(unittest.TestCase):
         file = PureWindowsPath("S:/SymonStudio/models") / BRANDED_MODEL_NAME
         gpu = {"device": GPU, "layers": [25, 25], "context": 4096, "buffers_mib": {"model": 5, "kv": 1, "compute": 1},
                "backend": ENGINE, "os": "linux", "runtime_sha256": BINARY_SHA, "model_sha256": BRANDED_MODEL_SHA,
-               "model_path": mounted_file(file), "completion_verified": True}
+               "model_path": mounted_file(file), "completion_verified": True, "gpu_ok": True, "run_id": "1" * 32}
         health = {"status": "ready", "model": ALIAS, "gpu": gpu}
         models = {"data": [{"id": ALIAS}]}
-        self.assertEqual(qualify("wsl", file, health, models, {})["model_sha256"], BRANDED_MODEL_SHA)
-        for field in ("runtime_sha256", "model_sha256", "model_path", "os", "completion_verified", "layers"):
+        props = {"model_path": mounted_file(file), "default_generation_settings": {"n_ctx": 4096}, "total_slots": 1}
+        self.assertEqual(qualify("wsl", file, health, models, props)["model_sha256"], BRANDED_MODEL_SHA)
+        for field in ("runtime_sha256", "model_sha256", "model_path", "os", "completion_verified", "layers", "run_id"):
             with self.subTest(field=field), self.assertRaises(ValueError):
-                qualify("wsl", file, health | {"gpu": gpu | {field: None}}, models, {})
+                qualify("wsl", file, health | {"gpu": gpu | {field: None}}, models, props)
+        tuned = gpu | {"context": 131072, "batch": 2048, "ubatch": 512, "slots": 1,
+                       "kv_banks_mib": [.75, .25], "cpu_kv_mib": 0}
+        high_props = props | {"default_generation_settings": {"n_ctx": 131072}}
+        high = qualify("wsl", file, health | {"gpu": tuned}, models, high_props, context=131072)
+        self.assertEqual(high["engine_capacity"], {"context": 131072, "slots": 1})
+        for field in ("batch", "ubatch", "slots", "kv_banks_mib", "cpu_kv_mib"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                qualify("wsl", file, health | {"gpu": tuned | {field: None}}, models, high_props, context=131072)
+        for backend, path in (("native", str(file)), ("wsl", mounted_file(file))):
+            matched = props | {"model_path": path}
+            self.assertEqual(qualify(backend, file, health, models, matched)["engine_capacity"]["context"], 4096)
+            for wrong in ({}, {"model_path": "other"}, {"total_slots": 2}, {"total_slots": True},
+                          {"default_generation_settings": {"n_ctx": 131072}}):
+                invalid = matched | wrong if wrong else {}
+                with self.subTest(backend=backend, props=invalid), self.assertRaises(ValueError):
+                    qualify(backend, file, health, models, invalid)

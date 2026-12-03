@@ -29,6 +29,29 @@ Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote
 
 Use the [profile runbook](../docs/windows-model-profiles.md) to reproduce standalone coding comparisons, streamed Studio replies, a model-selected read-only tool call, the chained SDXL render and the return to 20B. Live receipts are written under the ignored reports directory.
 
+## 20B long-context retrieval
+
+Start the native launcher with `studio.py launch --context 131072` to reserve the branded 20B model's full training context. Set the same `SYMON_MODEL_DIR` and `SYMON_MODEL_FILE` in the test shell. The ordinary launcher uses 4,096 tokens. Run one backend at a time.
+
+~~~powershell
+$out = 'reports\retrieval-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+.\.venv\Scripts\python.exe -B -m tests.long_context_retrieval --backend native --evidence $out
+~~~
+
+With a qualified 131,072-token hybrid session active, repeat with `--backend wsl` and a fresh evidence directory. The test submits the same 7,381-row synthetic ledger through the Studio-owned engine's loopback API. It requires the exact middle record, about 120,000 actual input tokens, full GPU layer offload and zero cached input tokens. The receipt includes first streamed token, first visible text, engine timings and sampled GPU telemetry. The same ledger fits the Studio chat composer when the 131,072-token 20B profile is active.
+
+For a sustained comparison, run the following workloads in order on the loaded server. Repeat on the other backend with a fresh output directory. Use `nvidia-smi -l 1` in a separate Windows terminal to watch the device during loading, inference and shutdown.
+
+~~~powershell
+$backend = 'native' # or 'wsl' for the isolated Debian engine
+$out = 'reports\thermal-' + $backend + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+.\.venv\Scripts\python.exe -B -m tests.thermal_benchmark --backend $backend --context 131072 --seconds 900 --evidence "$out\decode"
+if ($LASTEXITCODE) { throw 'Inspect the decode run before continuing.' }
+.\.venv\Scripts\python.exe -B -m tests.thermal_benchmark --backend $backend --context 131072 --workload prefill --seconds 180 --evidence "$out\prefill"
+~~~
+
+The first workload generates and checks twelve multiples of seven in every streamed reply. The second repeatedly retrieves the required middle record from the uncached ledger and checks each reply. Each run includes 30 seconds of loaded idle, a warmup, the timed requests and 60 seconds of loaded cooldown. The JSONL contains per-request latency, token counts and engine timings. The CSV records one-second Windows driver samples, including die temperature, device memory, board power, both GPU fan tachometers when available, clocks and throttle reasons. Unsupported sensors appear as N/A.
+
 ## Windows image acceptance
 
 After starting `studio.py launch-images`, run `tests/live_images.py --evidence .\reports\images-acceptance` with Studio's Python. The test generates one PNG per mode, rejects an invalid source and records sampled RTX memory. Use a new evidence directory for each run. [Image setup, exact commands and rollback](../docs/windows-images.md)

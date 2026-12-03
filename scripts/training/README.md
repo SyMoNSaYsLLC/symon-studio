@@ -69,7 +69,13 @@ CPU float32 training updated 540,672 parameters in 48 optimizer steps, seed 42, 
 
 ## Use the same adapter on Linux vLLM
 
-On supported Linux x86_64 with an NVIDIA GPU, use the native Safetensors base and PEFT adapter directory. Transfer the validated files and checksums to the Linux host. Keep the adapter folder's original `adapter_config.json` and `adapter_model.safetensors` together. This recipe pins the official vLLM 0.34.0 wheel (Python 3.11–3.14, glibc 2.28+). Follow its installation requirements for the NVIDIA driver and CUDA libraries. SYMON's native Windows tests above exercised llama.cpp. The Linux vLLM execution and throughput remain unmeasured on this machine. [Published wheel metadata](https://pypi.org/project/vllm/0.34.0/#files) · [GPU installation](https://docs.vllm.ai/en/stable/getting_started/installation/gpu/) · [Upstream static LoRA serving](https://github.com/vllm-project/vllm/blob/v0.34.0/docs/features/lora.md)
+For SYMON's Debian Trixie WSL2 installation, follow the [Windows Studio and WSL2 vLLM lab procedure](../../docs/vllm-lab.md#qualify-the-wsl2-qwen-and-lora-lab). It uses the existing checkout's read-only inputs, private Debian compiler and CPython headers, static PEFT adapter, independent held-out evaluations and process-owned CUDA measurements. The optional lab binds its engine to `127.0.0.1:18191` and Windows Studio to `127.0.0.1:18766`.
+
+On December 3, 2026 the WSL2 CUDA lab repeated the same six-example split through vLLM. The original Qwen base scored **0/6** and the pinned PEFT adapter scored **5/6**. The separate instruction controls scored **1/3** and **0/3** respectively. Windows Edge also streamed and reloaded a correct base-model turn. This run used the existing weights; the two vLLM aliases shared one loaded engine. [Latency, allocator readings and receipts](../../docs/vllm-lab.md#recorded-wsl2-run-2026-12-03)
+
+### Separate native Linux host
+
+On a separate Linux x86_64 host with an NVIDIA GPU, use the native Safetensors base and PEFT adapter directory. Transfer the validated files and checksums to that host. Keep the adapter folder's original `adapter_config.json` and `adapter_model.safetensors` together. This recipe pins the official vLLM 0.34.0 wheel (Python 3.11–3.14, glibc 2.28+). Follow its installation requirements for the NVIDIA driver and CUDA libraries. [Published wheel metadata](https://pypi.org/project/vllm/0.34.0/#files) · [GPU installation](https://docs.vllm.ai/en/stable/getting_started/installation/gpu/) · [Upstream static LoRA serving](https://github.com/vllm-project/vllm/blob/v0.34.0/docs/features/lora.md)
 
 ~~~bash
 uv venv --python 3.12 "$HOME/.venvs/symon-vllm"

@@ -13,7 +13,7 @@ from starlette.staticfiles import StaticFiles
 
 from services.connectors.client import LOCAL_NO_AUTH_MCP, ConnectorError, Connectors, Vault, endpoint
 from services.connectors.stdio import PREFIX as STDIO_PREFIX, programs
-from runtime.config import ALIAS, HOST, MODEL_API, ROOT, STUDIO_URL
+from runtime.config import ALIAS, CONTEXT_20B, HOST, MODEL_API, ROOT, STUDIO_URL
 from runtime.profiles import IMAGE_ID, availability, get_profile, list_profiles, resolve_artifacts
 from .chat import allowed_tools, generate
 from .store import Store
@@ -44,6 +44,12 @@ async def read_body(request, *, max_bytes=MAX_JSON_BYTES):
 def create_app(process, evidence, *, store=None, images=None, profile=None, studio_url=STUDIO_URL,
                model_api=MODEL_API, check_backend=None):
     profile = profile or get_profile(IMAGE_ID if images is not None else ALIAS)
+    prompt_bytes = 8192
+    chat_body_bytes = MAX_JSON_BYTES
+    if profile.id == ALIAS and (profile.context or 0) > CONTEXT_20B[0]:
+        # This bounds request memory. The model tokenizer determines the actual context cost.
+        prompt_bytes = 4 * min(profile.context, CONTEXT_20B[-1])
+        chat_body_bytes += 6 * prompt_bytes  # JSON can escape one input byte as six ASCII bytes.
     app = FastAPI(title="Symon Studio", openapi_url=None, docs_url=None, redoc_url=None)
     store = store or Store()
     links = Connectors(store, studio_url=studio_url)
@@ -211,12 +217,16 @@ def create_app(process, evidence, *, store=None, images=None, profile=None, stud
             from .images import MAX_BODY_BYTES, vision_image_url
             data = await read_body(request, max_bytes=MAX_BODY_BYTES + MAX_JSON_BYTES)
         else:
-            data = await read_body(request)
+            data = await read_body(request, max_bytes=chat_body_bytes)
         if any(key in data and data[key] != profile.id for key in ("profile", "model")):
             raise HTTPException(409, "Restart Studio with the requested profile before sending a message.")
         prompt = data.get("prompt")
-        if not isinstance(prompt, str) or not prompt.strip() or len(prompt.encode()) > 8192:
-            raise HTTPException(422, "Enter a prompt of up to 8192 UTF-8 bytes.")
+        try:
+            valid_prompt = isinstance(prompt, str) and prompt.strip() and len(prompt.encode()) <= prompt_bytes
+        except UnicodeEncodeError:
+            valid_prompt = False
+        if not valid_prompt:
+            raise HTTPException(422, f"Enter a prompt of up to {prompt_bytes} UTF-8 bytes.")
         chat_id = data.get("chat") or uuid.uuid4().hex
         if not isinstance(chat_id, str) or len(chat_id) != 32 or not all(c in "0123456789abcdef" for c in chat_id):
             raise HTTPException(422, "Invalid conversation ID.")

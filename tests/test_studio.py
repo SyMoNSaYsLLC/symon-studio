@@ -93,6 +93,12 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
         ev.observe("offloaded 4/25 layers to GPU")
         self.assertEqual(ev.snapshot(), (True, (4,25)))
         self.assertEqual(set(ev.missing_cuda_buffers()), {"kv","compute","model"})
+        ev.observe("llama_kv_cache: CUDA0 KV buffer size = 3072.00 MiB")
+        ev.observe("llama_kv_cache: CUDA0 KV buffer size = 18.00 MiB")
+        ev.observe("llama_kv_cache: CPU KV buffer size = 40.00 MiB")
+        self.assertEqual(ev.cuda_buffers["kv"], 3090.0)
+        self.assertEqual(ev.kv_banks_mib, [3072.0, 18.0])
+        self.assertEqual(ev.cpu_kv_mib, 40.0)
 
     def test_credential_is_dpapi_protected(self):
         vault = Vault(self.store, self.cid)
@@ -129,7 +135,7 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
         self.store.enable(self.cid, ["lookup"])
         client = AsyncMock()
         client.call.return_value = ("fixture-result", False)
-        async def inference(http, messages, tools, model, *, model_api):
+        async def inference(http, messages, tools, model, *, model_api, context):
             if messages[-1]["role"] == "tool":
                 self.assertEqual(messages[-1]["tool_call_id"], "call-1")
                 self.assertEqual(messages[-1]["content"], "fixture-result")

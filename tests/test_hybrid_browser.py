@@ -3,11 +3,30 @@ import unittest
 from runtime import hybrid_engine as engine
 from runtime.config import ALIAS
 from runtime.gpu import GPU
-from tests.live_hybrid_browser import check_answer
+from tests.live_hybrid_browser import check_answer, long_context_receipt
 from tests.live_targets import hybrid_evidence
+from tests.long_context_retrieval import MARKER, ledger
 
 
 class HybridBrowserChecks(unittest.TestCase):
+    def test_long_context_receipt_requires_exact_reloaded_prompt_and_streamed_checkpoint(self):
+        prompt = ledger()
+        pieces = MARKER.split("-", 1)
+        pieces[0] += "-"
+        saved = [{"prompt": prompt, "answer": MARKER}]
+        self.assertEqual(long_context_receipt(prompt, MARKER, pieces, saved, prompt), {
+            "expected": MARKER, "prompt_bytes": 394159,
+            "prompt_sha256": "ef39935a02a14d16ecc44b9e2f628d94d71c0ae9a1419f9be3e5d742a5abe61b",
+        })
+        for answer, deltas, reloaded, rendered in (
+            (MARKER + ".", pieces, saved, prompt), (MARKER, [MARKER], saved, prompt),
+            (MARKER, pieces, [{"prompt": prompt[:72], "answer": MARKER}], prompt),
+            (MARKER, pieces, [{"prompt": prompt, "answer": "incorrect"}], prompt),
+            (MARKER, pieces, saved, prompt[:72]),
+        ):
+            with self.assertRaises(ValueError):
+                long_context_receipt(prompt, answer, deltas, reloaded, rendered)
+
     def test_rejects_wrong_color_or_arithmetic(self):
         check_answer("It is blue.", "blue")
         check_answer("7 times 8 equals 56.", None)

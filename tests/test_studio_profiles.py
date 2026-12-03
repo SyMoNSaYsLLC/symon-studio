@@ -1,5 +1,6 @@
 """Offline coverage for selecting profiles and restricting their tool access."""
 from contextlib import asynccontextmanager
+from dataclasses import replace
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,6 +27,39 @@ LOCAL = {"base_url": "http://127.0.0.1:8765", "client": ("127.0.0.1", 12345)}
 
 
 class ApiProfiles(unittest.TestCase):
+    def test_long_prompt_admission_depends_on_active_20b_context(self):
+        prompt = "語" * 34000
+        for context in (4096, 131072):
+            with self.subTest(context=context), TemporaryDirectory() as directory:
+                store = Store(Path(directory) / "state.sqlite3")
+                profile = replace(get_profile(ALIAS), context=context)
+                app = create_app(Mock(poll=Mock(return_value=None)), {}, store=store, profile=profile)
+                def reply(request):
+                    self.assertEqual(json.loads(request.content)["messages"][-1]["content"], prompt)
+                    chunk = {"choices": [{"delta": {"content": "read"}, "finish_reason": "stop"}]}
+                    return httpx.Response(200, text="data: " + json.dumps(chunk) + "\n\ndata: [DONE]\n\n")
+                backend = httpx.AsyncClient(transport=httpx.MockTransport(reply))
+                with TestClient(app, **LOCAL) as http, patch("studio_app.chat.httpx.AsyncClient", return_value=backend):
+                    result = http.post("/api/chat", json={"prompt": prompt})
+                    if context == 4096:
+                        self.assertEqual(result.status_code, 413)
+                    else:
+                        self.assertEqual(result.status_code, 200)
+                        last = json.loads(result.text.splitlines()[-1])
+                        self.assertEqual(last["kind"], "done")
+                        self.assertEqual(http.get("/api/chats/" + last["chat"]).json()[0]["prompt"], prompt)
+                    too_long = http.post("/api/chat", json={"prompt": "a" * (8193 if context == 4096 else 524289)})
+                    self.assertEqual(too_long.status_code, 422)
+
+    def test_recent_turns_preserve_order_and_full_transcript(self):
+        with TemporaryDirectory() as directory:
+            store = Store(Path(directory) / "state.sqlite3")
+            for i in range(6):
+                store.save("a" * 32, str(i), [{"role": "user", "content": str(i)}], [])
+            all_turns = store.turns("a" * 32)
+            self.assertEqual(len(all_turns), 6)
+            self.assertEqual(store.turns("a" * 32, latest=4), all_turns[-4:])
+
     def test_real_chat_route_carries_alias_to_inference_and_final_event(self):
         for alias in (ALIAS, DOLPHIN, CODER):
             with self.subTest(alias=alias), TemporaryDirectory() as directory:

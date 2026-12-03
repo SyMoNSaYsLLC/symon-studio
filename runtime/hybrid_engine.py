@@ -17,9 +17,9 @@ import threading
 import time
 import zlib
 
-from .config import ALIAS, HOST
+from .config import ALIAS, CONTEXT_20B, HOST
 from .download import verify
-from .gpu import Evidence, GPU, check_model, child_env, projector_backend, select_gpu
+from .gpu import Evidence, GPU, HOST_KV_BUFFER, check_model, child_env, projector_backend, select_gpu
 from .health import ProbeError, has_model, ready, request_json
 from .profiles import get_profile
 
@@ -28,11 +28,16 @@ BINARY_SHA = "619b918f3f0ac3629c1270320460893627fb8c78d0d4cb22f08e827380d0f35a"
 MODEL_PORT, PROOF_PORT = 18091, 18092
 VISION, BASE, LORA = "symon-vision-1.0", "symon-qwen-lab", "symon-lora-lab"
 ALIASES = (ALIAS, VISION, BASE, LORA)
+UBATCH_20B = (128, 256, 512, 1024, 2048)
+BATCH_20B = 2048
+BATCH_LINE = re.compile(r"\bllama_context: n_(batch|ubatch)\s*=\s*(\d+)\s*$")
 LORA_DIR = "adapters/lora/symon-routing-20261203/gguf"
 LORA_FILES = [(LORA_DIR + "/base-f16.gguf", "2bc15e7f3b8ab6322786718e351d6a8c85e9a3b55f4baaedbeee9cdf97d13c97"),
               (LORA_DIR + "/adapter-f16.gguf", "4ed47f261e6c80749703b5a625afff8940a8ad941c75a17b24ee43df45bd2fec")]
 CUDA_LINE = re.compile(r"using device CUDA0\s*\(|offloaded \d+/\d+ layers? to GPU|"
-                       r"CUDA0\s+(model|compute|KV) buffer size\s*=|loaded \d+ tensors from lora file", re.I)
+                       r"CUDA0\s+(model|compute|KV) buffer size\s*=|"
+                       r"(?:cudaMalloc failed|CUDA error): out of memory|failed to allocate (?:CUDA0|compute|KV) buffer|"
+                       r"loaded \d+ tensors from lora file", re.I)
 
 
 def artifacts(alias, upstream=False):
@@ -58,15 +63,33 @@ def signature(data, secret):
     return hmac.new(bytes.fromhex(secret), wire, hashlib.sha256).hexdigest()
 
 
+def profile_context(alias, value=None):
+    if alias not in ALIASES:
+        raise ValueError("Unknown hybrid profile.")
+    allowed = CONTEXT_20B if alias == ALIAS else ((4096,) if alias == VISION else (512,))
+    if value is None:
+        return allowed[0]
+    if type(value) is not int or value not in allowed:
+        raise ValueError(f"Allowed contexts for {alias}: {', '.join(map(str, allowed))}.")
+    return value
+
+
 def session_file(path):
     if path.stat().st_size > 2048:
         raise ValueError("Invalid session descriptor.")
     data = json.loads(path.read_text(encoding="utf-8"))
-    if (not isinstance(data, dict) or set(data) != {"alias", "version", "run_id", "secret"}
-            or data["alias"] not in ALIASES or type(data["version"]) is not int or data["version"] != 1
+    keys = {"alias", "version", "run_id", "secret"}
+    if (not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] not in (1, 2)
+            or set(data) != (keys if data["version"] == 1 else keys | {"context", "ubatch"})
+            or data["alias"] not in ALIASES
             or not isinstance(data["run_id"], str) or not re.fullmatch(r"[a-f0-9]{32}", data["run_id"])
             or not isinstance(data["secret"], str) or not re.fullmatch(r"[a-f0-9]{64}", data["secret"])):
         raise ValueError("Invalid session descriptor.")
+    if data["version"] == 2:
+        if (data["alias"] != ALIAS or type(data["context"]) is not int
+                or type(data["ubatch"]) is not int or data["ubatch"] not in UBATCH_20B):
+            raise ValueError("Tuned sessions require 20B, a numeric context and a supported microbatch.")
+        profile_context(data["alias"], data["context"])
     return data
 
 
@@ -104,13 +127,17 @@ def verify_models(directory, alias, upstream):
     return paths
 
 
-def arguments(help_text, binary, alias, files):
-    context = 512 if alias in (BASE, LORA) else 4096
+def arguments(help_text, binary, alias, files, *, context=None, ubatch=None):
+    context = profile_context(alias, context)
     flags = ["--model", str(files[0]), "--alias", alias, "--host", HOST, "--port", str(MODEL_PORT),
              "--device", "CUDA0", "--n-gpu-layers", "999", "--ctx-size", str(context), "--parallel", "1",
              "--fit", "off", "--jinja", "--offline", "--no-agent", "--no-webui", "--verbosity", "4"]
     if alias in (VISION, LORA):
         flags.extend(["--mmproj" if alias == VISION else "--lora", str(files[1])])
+    if ubatch is not None:
+        if alias != ALIAS or type(ubatch) is not int or ubatch not in UBATCH_20B:
+            raise ValueError("Only tuned 20B sessions accept a microbatch setting.")
+        flags.extend(["--batch-size", str(BATCH_20B), "--ubatch-size", str(ubatch)])
     supported = set(re.findall(r"(?<![\w-])--[a-z0-9][a-z0-9-]*", help_text))
     missing = [f for f in flags if f.startswith("--") and f not in supported]
     if missing:
@@ -185,6 +212,24 @@ def probe_completion(alias):
             raise RuntimeError("The selected engine failed its profile-specific completion control.")
 
 
+def check_loopback_ports(ports):
+    for port in ports:
+        with socket.socket() as check:
+            # Allow the previous server's TIME_WAIT sockets, while refusing a current listener.
+            check.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            check.bind((HOST, port))
+            check.listen(1)
+
+
+def runtime_capacity(props, context):
+    settings = props.get("default_generation_settings")
+    actual = settings.get("n_ctx") if isinstance(settings, dict) else None
+    slots = props.get("total_slots")
+    if type(actual) is not int or actual != context or type(slots) is not int or slots != 1:
+        raise ValueError(f"The running engine must report a {context}-token context and one slot.")
+    return {"context": actual, "slots": slots}
+
+
 def run(args):
     kernel = Path("/proc/sys/kernel/osrelease").read_text().lower()
     if "microsoft" not in kernel or "wsl2" not in kernel:
@@ -194,9 +239,7 @@ def run(args):
     engine_root = args.engine_dir.resolve(strict=True)
     binary = verify_engine(engine_root)
     files = verify_models(args.models, alias, args.upstream)
-    for port in (MODEL_PORT, PROOF_PORT):
-        with socket.socket() as check:
-            check.bind((HOST, port))
+    check_loopback_ports((MODEL_PORT, PROOF_PORT))
     env = {k: v for k, v in child_env().items() if not k.startswith("LD_")}
     cuda = engine_root / "cuda/usr/local/cuda-13.0/targets/x86_64-linux/lib"
     env["LD_LIBRARY_PATH"] = f"{binary.parent}:{cuda}:/usr/lib/wsl/lib"
@@ -205,7 +248,8 @@ def run(args):
         return subprocess.check_output([str(binary), flag], env=env, stderr=subprocess.STDOUT,
                                        text=True, errors="replace", timeout=30)
     select_gpu(inspect("--list-devices"), "CUDA0", GPU)
-    argv, context = arguments(inspect("--help"), binary, alias, files)
+    argv, context = arguments(inspect("--help"), binary, alias, files, context=session.get("context"),
+                              ubatch=session.get("ubatch"))
     directory = Path.home() / ".local/state/SymonStudio/hybrid" / session["run_id"]
     directory.mkdir(parents=True, mode=0o700, exist_ok=False)
     logfile = directory / "engine.cuda.log"
@@ -221,13 +265,18 @@ def serve_engine(session, upstream, files, argv, context, env, capture):
     lora_loaded = threading.Event()
     ready_for_requests = threading.Event()
     capture_failed = threading.Event()
+    batches = {}
     child = subprocess.Popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, errors="replace")
     def observe():
         for line in child.stdout:
             if ready_for_requests.is_set():
                 continue
-            if len(line) <= 1024 and (CUDA_LINE.search(line) or projector_backend(line) == "CUDA0"):
+            batch = BATCH_LINE.search(line)
+            if batch:
+                batches[batch[1]] = int(batch[2])
+            if len(line) <= 1024 and (batch or CUDA_LINE.search(line) or HOST_KV_BUFFER.search(line)
+                                      or projector_backend(line) == "CUDA0"):
                 try:
                     capture.write(line)
                     capture.flush()
@@ -260,11 +309,18 @@ def serve_engine(session, upstream, files, argv, context, env, capture):
             raise RuntimeError(f"First-party engine failed readiness: layers={gpu.snapshot()[1]}, "
                                f"missing CUDA buffers={gpu.missing_cuda_buffers()}, exit={child.poll()}.")
         ready_for_requests.set()
+        capacity = runtime_capacity(request_json(MODEL_PORT, "/props"), context)
+        if session["version"] == 2:
+            if gpu.cpu_kv_mib > 0 or not gpu.kv_banks_mib:
+                raise ValueError("Tuned 20B requires all KV allocations on CUDA0.")
+            if batches != {"batch": BATCH_20B, "ubatch": session["ubatch"]}:
+                raise ValueError(f"Running 20B batch settings differ from the requested settings: {batches}")
+            capacity.update(batches, kv_banks_mib=list(gpu.kv_banks_mib), cpu_kv_mib=gpu.cpu_kv_mib)
         probe_completion(alias)
-        proof = {"version": 1, "run_id": session["run_id"], "alias": alias, "model_port": MODEL_PORT,
+        proof = {"version": session["version"], "run_id": session["run_id"], "alias": alias, "model_port": MODEL_PORT,
                  "backend": ENGINE, "os": "linux", "runtime_sha256": BINARY_SHA, **pins(alias, upstream),
                  "pid": child.pid, "device": GPU, "layers": list(layers), "buffers_mib": dict(gpu.cuda_buffers),
-                 "model_path": str(files[0]), "context": context, "gpu_ok": True, "completion_verified": True}
+                 "model_path": str(files[0]), **capacity, "gpu_ok": True, "completion_verified": True}
         if alias == VISION:
             proof.update(projector_device="CUDA0", projector_path=str(files[1]))
         if alias in (BASE, LORA):

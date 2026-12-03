@@ -1,20 +1,25 @@
 """Windows entry point for the verified local Studio."""
 import argparse
 import sys
+from runtime.config import CONTEXT_20B
 
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("action", choices=["download-runtime", "download-model", "launch", "launch-images", "prepare-host", "status",
-                                       "server", "gaming", "restore-display", "_guard"])
+                                       "server", "gaming", "server-display", "restore-display", "_guard", "_display-guard"])
     cli.add_argument("session", nargs="?", help=argparse.SUPPRESS)
     cli.add_argument("--profile", help="Reviewed profile ID for launch (defaults to symon-1.0-20b).")
+    cli.add_argument("--context", type=int, choices=CONTEXT_20B,
+                     help="Native 20B context in tokens. Larger contexts reserve more GPU KV memory.")
     args = cli.parse_args()
     if args.profile is not None and args.action not in {"launch", "launch-images"}:
         cli.error("--profile is only valid with launch or launch-images")
-    if args.action == "_guard":
+    if args.context is not None and args.action != "launch":
+        cli.error("--context requires native 20B launch")
+    if args.action in {"_guard", "_display-guard"}:
         if not args.session:
-            cli.error("_guard requires a session ID")
+            cli.error("A display guard requires a session ID")
     elif args.session is not None:
         cli.error(f"{args.action} does not accept a positional argument")
     if sys.platform != "win32":
@@ -32,6 +37,11 @@ def main():
 
         default_id = IMAGE_ID if args.action == "launch-images" else ALIAS
         profile = get_profile(default_id if args.profile is None else args.profile)
+        if args.context is not None:
+            if profile.id != ALIAS:
+                cli.error("--context is supported only for the default 20B profile")
+            from dataclasses import replace
+            profile = replace(profile, context=args.context)
         if args.action == "launch-images" and profile.id != IMAGE_ID:
             cli.error("launch-images requires the Studio image profile")
         if profile.reason:
@@ -64,19 +74,20 @@ def main():
             cli.exit(1, "This profile does not have a registered Windows adapter.\n")
     else:
         from runtime import host
-        from runtime import display
+        from runtime import display_session
         if args.action == "_guard":
             host.guard(args.session)
+        elif args.action == "_display-guard":
+            display_session.guard(args.session)
         elif args.action == "status":
             host.report()
         else:
             with host.lock():
                 if args.action == "restore-display":
-                    previous = host.state()
-                    if previous and display.SAVE.exists():
-                        display.atomic_json(host.MODE, previous | {"phase": "display-restored"})
-                    display.restore()
+                    display_session.restore()
                     print("Display recovery complete.")
+                elif args.action == "server-display":
+                    display_session.start()
                 else:
                     {"server":host.server, "gaming":host.gaming, "prepare-host":host.prepare}[args.action]()
 

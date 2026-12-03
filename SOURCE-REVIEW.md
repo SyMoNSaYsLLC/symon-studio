@@ -1,6 +1,6 @@
 # Source review · 1 December 2026
 
-The Windows revision started in the Studio bundle and uses the same private Studio repository. The four-source comparison preceded the Compose and display-controller changes. The release branch contains the selected files. The original bundle is the archive for the earlier Linux experiments.
+The Windows revision started in the Studio bundle and uses the same Studio repository. The four-source comparison preceded the Compose and display-controller changes. The release branch contains the selected files. The original bundle is the archive for the earlier Linux experiments.
 
 | Source | Reviewed identity |
 | --- | --- |
@@ -24,6 +24,6 @@ The Windows revision started in the Studio bundle and uses the same private Stud
 
 ## Custody and notices
 
-This private checkout is for the owner's requested Studio project. First-party assets retain SymonSays LLC attribution and the supplied proprietary software licence. The [model card](models/cards/symon-1.0-20b.md) carries the upstream model notices. The first-party runtime bundle, NVIDIA libraries, Python wheels and base images are fetched from their respective publishers at setup/build time. No binaries, unrelated code trees, training assets or connector server are vendored. The iCloud receipt identifies the selected application files as Studio project source. Its third-party reference trees are outside this release.
+The public Studio repository carries the supplied SymonSays LLC proprietary licence for its first-party application and artwork. The model card preserves the upstream weight notices. Installation fetches runtime binaries, NVIDIA libraries, Python wheels and base images separately. The iCloud receipt identifies the selected application files as Studio source. Later additions include the MIT-licensed Kalshi bridge, the first-party synthetic routing fixture and source for the local CUDA, vision and adapter checks. [Model card](models/cards/symon-1.0-20b.md) · [Bridge provenance](services/connectors/kalshi/SOURCE.md) · [Training inputs and notices](scripts/training/README.md)
 
 The [Symon Blockchain MCP source review](services/connectors/mempool/SOURCE.md) records the Bitcoin API documentation, tool-selection reference revision and licensing discrepancy for the independent Python connector.

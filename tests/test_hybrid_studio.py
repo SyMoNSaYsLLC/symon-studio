@@ -50,6 +50,25 @@ class HostContract(unittest.TestCase):
                 host.prepare(root.parent / "outside", ALIAS, root)
             self.assertEqual(data, engine.session_file(path / "session.json"))
 
+    def test_tuning_is_opt_in_and_attested(self):
+        with TemporaryDirectory() as tmp, patch.object(host, "unused"):
+            root = Path(tmp).resolve()
+            path = root / "tuned"
+            host.prepare(path, ALIAS, root, context=131072, ubatch=1024)
+            s = engine.session_file(path / "session.json")
+            self.assertEqual((s["version"], s["context"], s["ubatch"]), (2, 131072, 1024))
+            with self.assertRaises(ValueError):
+                host.prepare(root / "wrong", engine.VISION, root, context=4096)
+            nonce = "d"*32
+            fields = {"version": 2, "context": 131072, "slots": 1, "batch": 2048, "ubatch": 1024,
+                      "kv_banks_mib": [15.0, 3.0], "cpu_kv_mib": 0.0,
+                      "buffers_mib": {"model": 20.0, "kv": 18.0, "compute": 6.0}}
+            self.assertEqual(host.verify(signed(s, nonce, **fields), s, nonce, False)["context"], 131072)
+            for bad in ({"context": 4096}, {"version": 1}, {"slots": 2}, {"slots": True}, {"ubatch": 512},
+                        {"kv_banks_mib": [15.0]}, {"cpu_kv_mib": .25}, {"kv_banks_mib": [True, 17.0]}):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    host.verify(signed(s, nonce, **(fields | bad)), s, nonce, False)
+
     def test_reject_foreign_distro_or_unrelated_loopback_server(self):
         with patch.object(host, "distro_output", return_value="other\n") as cli:
             with self.assertRaisesRegex(ValueError, "Start the selected"):
@@ -113,6 +132,8 @@ class HostContract(unittest.TestCase):
                 challenge = path.partition("=")[2]
                 challenges.append(challenge)
                 return signed(s, challenge, pid=pid)
+            if path == "/props":
+                return {"default_generation_settings": {"n_ctx": 4096}, "total_slots": 1}
             self.assertEqual((port, path), (18091, "/v1/models"))
             return {"data": [{"id": ALIAS}]}
         with patch.object(host, "request_json", side_effect=respond), patch.object(host, "check_relays"), patch.object(

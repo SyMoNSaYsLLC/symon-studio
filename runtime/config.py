@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ["LOCALAPPDATA"]) / "SymonStudio" if os.name == "nt" else Path("/var/lib/symon")
 BUILD = "b12909"
 ALIAS = "symon-1.0-20b"
+CONTEXT_20B = (4096, 32768, 65536, 98304, 114688, 122880, 131072)
 MODEL_NAME = "gpt-oss-20b-MXFP4.gguf"
 REVISION = "41e8a94d15d62070b36cf4553a0250717ecf46b8"
 MODEL_SHA = "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"

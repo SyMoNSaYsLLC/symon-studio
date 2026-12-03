@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import re
+from time import perf_counter
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -13,10 +14,27 @@ LEARN = "https://learn.microsoft.com/api/mcp"
 
 def submit(page, prompt, *, origin=URL, min_pieces=2):
     # Observe the response used by the page itself, including individual deltas.
+    composer = page.get_by_label("Message Symon")
+    large = len(prompt) > 8192
+    started = perf_counter()
+    if large:
+        print(f"Loading {len(prompt.encode())} UTF-8 bytes into the Edge composer.", flush=True)
+        # Setting a native textarea value avoids Chromium's synthetic keystroke/editing path for thousands of lines.
+        inserted = composer.evaluate("""(area, text) => {
+            area.value = text;
+            area.dispatchEvent(new InputEvent("input", {bubbles: true, inputType: "insertFromPaste"}));
+            return area.value === text;
+        }""", prompt)
+        if not inserted:
+            raise ValueError("Edge did not accept the entire ledger in its composer.")
+        print(f"Composer filled in {perf_counter() - started:.1f}s. Submitting the form.", flush=True)
+    else:
+        composer.fill(prompt)
     with page.expect_response(lambda r: r.url == origin + "/api/chat" and r.request.method == "POST") as pending:
-        page.get_by_label("Message Symon").fill(prompt)
-        page.get_by_role("button", name="Send message").click()
+        page.locator("#send").click()
     response = pending.value
+    if large:
+        print(f"Studio chat responded HTTP {response.status} at {perf_counter() - started:.1f}s.", flush=True)
     assert response.ok, response.status
     events = [json.loads(line) for line in response.text().splitlines()]
     assert events[-1]["kind"] == "done", events[-1]

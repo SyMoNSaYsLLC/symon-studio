@@ -41,12 +41,16 @@ def state():
     return json.loads(MODE.read_text()) if MODE.exists() else {}
 
 
+class ControllerBusy(RuntimeError):
+    pass
+
+
 @contextmanager
 def lock():
     mutex = win32event.CreateMutex(None, False, "Local\\SymonStudio-Controller")
     try:
         if win32event.WaitForSingleObject(mutex, 0) not in (0, 128):
-            raise RuntimeError("Another Studio mode transition is running.")
+            raise ControllerBusy("Another Studio mode transition is running.")
         try:
             yield
         finally:
@@ -212,6 +216,7 @@ def guard(session):
 
 
 def server():
+    ensure_compose_display_available()
     previous = state()
     try:
         prepare()
@@ -287,6 +292,7 @@ def server():
 
 
 def gaming():
+    ensure_compose_display_available()
     data = state()
     if not display.SAVE.exists() and data.get("phase") in (None, "gaming") and not shutil.which("docker.exe"):
         print("No recorded running Studio stack. Docker is unavailable for live inspection.")
@@ -302,12 +308,20 @@ def gaming():
     print("Studio ingress closed, containers stopped, original desktop restored.")
 
 
+def ensure_compose_display_available():
+    from . import display_session
+    if display_session.RECORD.exists() and display.SAVE.exists():
+        raise RuntimeError("A display-only session is active. Run studio.py restore-display first.")
+
+
 def report():
+    from . import display_session
     try:
         stack = Stack()
         docker = [{ "service":r["Config"]["Labels"]["com.docker.compose.service"],
                     "running":r["State"]["Running"]} for r in stack.rows()]
     except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
         docker = str(exc)
-    print(json.dumps({"mode":state().get("phase","unmanaged"),"snapshot":display.SAVE.exists(),
+    print(json.dumps({"mode":state().get("phase","unmanaged"),"server_display":bool(display_session.read()),
+                      "snapshot":display.SAVE.exists(),
                       "displays":display.screens(display.query()),"docker":docker,**memory()},indent=2))

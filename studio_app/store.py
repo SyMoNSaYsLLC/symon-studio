@@ -37,10 +37,14 @@ class Store:
         with self.db() as db:
             return [dict(r) for r in db.execute("SELECT * FROM chats ORDER BY updated DESC")]
 
-    def turns(self, chat):
+    def turns(self, chat, *, latest=None):
         with self.db() as db:
-            return [(json.loads(r[0]), json.loads(r[1])) for r in db.execute(
-                "SELECT messages,events FROM turns WHERE chat=? ORDER BY id", (chat,))]
+            query = "SELECT messages,events FROM turns WHERE chat=? ORDER BY id"
+            if latest is None:
+                rows = db.execute(query, (chat,))
+            else:
+                rows = reversed(db.execute(query + " DESC LIMIT ?", (chat, latest)).fetchall())
+            return [(json.loads(row[0]), json.loads(row[1])) for row in rows]
 
     def save(self, chat, prompt, messages, events):
         now = time.time_ns()

@@ -10,6 +10,9 @@ DEVICE_ROW = re.compile(r"^\s*(CUDA\d+):\s+(.+)$", re.MULTILINE)
 GPU_LAYERS = re.compile(r"\boffloaded\s+(\d+)\s*/\s*(\d+)\s+layers?\s+to\s+GPU\b", re.I)
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 PROJECTOR_BACKEND = re.compile(r"\b(?:mtmd_backends: using |clip_ctx: CLIP using )(CUDA\d+|CPU) backend\s*$")
+HOST_KV_BUFFER = re.compile(
+    r"\b(?:CPU(?:_Mapped)?|CUDA_Host)\s+KV buffer size\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+MiB", re.I
+)
 GPU = "NVIDIA GeForce RTX 5070 Ti"
 
 
@@ -72,6 +75,8 @@ class Evidence:
         self.projector_cuda = threading.Event()
         self.layers = None
         self.cuda_buffers: dict[str, float] = {}
+        self.kv_banks_mib: list[float] = []
+        self.cpu_kv_mib = 0.0
         self._cuda_buffer = re.compile(
             r"\b" + re.escape(device) + r"\s+(model|compute|KV) buffer size\s*=\s*([0-9]+(?:\.[0-9]+)?)\s+MiB", re.I
         )
@@ -90,9 +95,18 @@ class Evidence:
                 self.selected = True
             if match := GPU_LAYERS.search(line):
                 self.layers = int(match[1]), int(match[2])
+            if match := HOST_KV_BUFFER.search(line):
+                self.cpu_kv_mib += float(match[1])
             if match := self._cuda_buffer.search(line):
-                prefix = "projector_" if "mtmd_context:" in line else ""
-                self.cuda_buffers[prefix + match[1].lower()] = float(match[2])
+                prefix = "projector_" if any(tag in line for tag in ("mtmd_context:", "reserve_compute_meta:")) else ""
+                key = prefix + match[1].lower()
+                size = float(match[2])
+                # GPT-OSS allocates its full-attention and sliding-window KV buffers separately.
+                if match[1].lower() == "kv":
+                    if not prefix:
+                        self.kv_banks_mib.append(size)
+                    size += self.cuda_buffers.get(key, 0.0)
+                self.cuda_buffers[key] = size
 
     def snapshot(self) -> tuple[bool, tuple[int, int] | None]:
         with self._lock:

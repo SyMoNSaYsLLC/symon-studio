@@ -34,8 +34,10 @@ def catalog(rows, tool_policy="enabled"):
     return tools, routes
 
 
-async def deltas(http, messages, tools, model=ALIAS, *, model_api=MODEL_API):
-    payload = {"model": model, "messages": messages, "stream": True, "max_tokens": 768,
+async def deltas(http, messages, tools, model=ALIAS, *, model_api=MODEL_API, context=None):
+    # Reserve room for the prompt on the 512-token lab profiles.
+    max_output = max(1, context // 4) if context and context <= 768 else 768
+    payload = {"model": model, "messages": messages, "stream": True, "max_tokens": max_output,
                "temperature": 0.2}
     if tools:
         payload["tools"] = tools
@@ -72,7 +74,7 @@ async def generate(chat, prompt, store, connectors, *, profile=None, image=None,
     tools, routes = catalog(store.connectors(), profile.tool_policy)
     content = [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": prompt}] if image else prompt
     turn = [{"role": "user", "content": content}]
-    prior = [msg for batch, _ in store.turns(chat)[-4:] for msg in batch]
+    prior = [msg for batch, _ in store.turns(chat, latest=4) for msg in batch]
     history = [{"role": "system", "content": POLICY}, *prior]
     events = []
     async with httpx.AsyncClient(trust_env=False, timeout=120) as http:
@@ -81,7 +83,7 @@ async def generate(chat, prompt, store, connectors, *, profile=None, image=None,
             if check_backend is not None:
                 await asyncio.to_thread(check_backend)
             async for delta in deltas(http, history + turn, tools if iteration < MAX_ROUNDS else [], profile.id,
-                                      model_api=model_api):
+                                      model_api=model_api, context=profile.context):
                 reasoning += delta.get("reasoning_content") or ""
                 if piece := delta.get("content"):
                     text += piece

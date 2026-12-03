@@ -352,7 +352,8 @@ async function gpu() {
     const allocation = h.gpu.layers ? h.gpu.layers.join("/") + " layers" : h.gpu.allocated_mib + " MiB allocated";
     el("gpu").textContent = h.gpu.device.replace("NVIDIA GeForce ", "") + " · " + allocation;
     el("gpu").classList.add("ready");
-    el("agent-runtime").textContent = "Ready on " + h.gpu.device + " (" + allocation + ").";
+    const capacity = Number.isSafeInteger(h.gpu.context) ? " · " + h.gpu.context.toLocaleString() + " token context" : "";
+    el("agent-runtime").textContent = h.gpu.device + " · " + allocation + capacity;
   } catch {
     el("active-model").textContent = "Models";
     el("gpu").textContent = "GPU offline"; el("gpu").classList.remove("ready");

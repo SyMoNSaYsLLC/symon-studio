@@ -10,7 +10,7 @@ import win32api
 import win32event
 import win32job
 
-from .config import BIN, HOST, MODEL_PORT, STUDIO_PORT
+from .config import ALIAS, BIN, HOST, MODEL_PORT, STUDIO_PORT
 from .gpu import Evidence, GPU, LaunchError, child_env, select_gpu
 from .health import ProbeError, has_model, ready
 from .profiles import get_profile, resolve_artifacts, verified_chat_template
@@ -87,10 +87,12 @@ def _serve_chat(profile):
     job = None
     try:
         job = supervise(child)
+        startup_complete = threading.Event()
 
         def observe():
             for line in child.stdout:
-                evidence.observe(line)  # Raw upstream logs can contain request content.
+                if not startup_complete.is_set():
+                    evidence.observe(line)  # Raw upstream logs can contain request content.
 
         threading.Thread(target=observe, daemon=True).start()
         deadline = time.monotonic() + 150
@@ -113,8 +115,13 @@ def _serve_chat(profile):
         else:
             raise LaunchError(f"GPU verification timed out. Selected={selected}, layers={layers}, "
                               f"missing CUDA buffers={evidence.missing_cuda_buffers()}")
+        startup_complete.set()
         proof = {"device": GPU, "layers": list(layers), "context": profile.context,
                  "buffers_mib": dict(evidence.cuda_buffers)}
+        if profile.id == ALIAS:
+            if evidence.cpu_kv_mib > 0:
+                raise LaunchError("The 20B server allocated its KV cache on the host.")
+            proof.update(kv_banks_mib=list(evidence.kv_banks_mib), cpu_kv_mib=evidence.cpu_kv_mib)
         if profile.accepts_image:
             proof["projector_device"] = evidence.device
         print(f"{GPU} · {layers[0]}/{layers[1]} GPU layers · {evidence.cuda_buffers} MiB", flush=True)

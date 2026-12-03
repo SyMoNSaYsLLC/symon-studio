@@ -1,17 +1,23 @@
 """Attach Studio to an already-running, local Linux CUDA vLLM qualification engine."""
 import argparse
+import json
 import os
 from pathlib import Path
+import re
+import secrets
 import subprocess
 import sys
 
 import httpx
 
-from .config import HOST, MODEL_API, MODEL_PORT
+from .config import HOST, HOME, MODEL_API, MODEL_PORT
 from .profiles import Profile
+from . import vllm_wsl_probe as worker
+from .gpu import GPU
 
-VLLM_VERSION = "0.34.0"
+VLLM_VERSION = worker.WHEEL_VERSION
 LAB_ALIASES = ("symon-qwen-lab", "symon-lora-lab")
+UI_PORT = 18766
 
 
 def listener_owner(connections):
@@ -61,7 +67,7 @@ def serve_attached(process, proof, alias, data):
     from studio_app.store import Store
 
     profile = Profile(id=alias, label=f"Symon · {alias} (vLLM lab)", runtime="vllm",
-                      tool_policy="off", artifacts=())
+                      tool_policy="off", artifacts=(), context=512)
     print(f"Open http://{HOST}:8765 · {alias} · {proof['device']} · {proof['allocated_mib']} MiB", flush=True)
     serve(create_app(AttachedProcess(process), proof, profile=profile, store=Store(data / "studio.sqlite3")))
 
@@ -86,13 +92,91 @@ def attach(alias):
     serve_attached(process, proof, alias, data)
 
 
+def confirmed_worker(record, nonce):
+    pins = {"challenge": nonce, "runtime_version": VLLM_VERSION, "device": GPU,
+            "model_sha256": worker.BASE_SHA, "adapter_sha256": worker.ADAPTER_SHA}
+    if (not isinstance(record, dict) or any(record.get(k) != v for k, v in pins.items())
+            or any(type(record.get(k)) is not int or record[k] <= 0
+                   for k in ("allocated_bytes", "api_pid", "api_start", "worker_pid", "worker_start"))):
+        raise ValueError("The Linux CUDA worker did not prove the pinned model, adapter and its own GPU allocation.")
+    return {"device": GPU, "allocated_mib": round(record["allocated_bytes"] / 2**20, 2),
+            "runtime": "vLLM " + VLLM_VERSION, "os": "linux", "context": 512,
+            "model_sha256": worker.BASE_SHA, "adapter_sha256": worker.ADAPTER_SHA,
+            "worker_pid": record["worker_pid"], "api_pid": record["api_pid"]}
+
+
+class WslVllm:
+    def __init__(self, distro):
+        from .hybrid_studio import distro_output
+
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}", distro):
+            raise ValueError("Invalid WSL2 distribution name.")
+        names = distro_output("--list", "--running", "--quiet").splitlines()
+        if distro.casefold() not in {s.strip().casefold() for s in names}:
+            raise ValueError("Start the selected WSL2 distro and model first.")
+        self.distro = distro
+        self.script = distro_output("-d", distro, "--exec", "wslpath", "-a", "-u", str(Path(worker.__file__).resolve()))
+        self.identity = None
+
+    def check(self):
+        from .hybrid_studio import check_relays, distro_output
+
+        check_relays({worker.PORT})
+        nonce = secrets.token_hex(16)
+        record = json.loads(distro_output("-d", self.distro, "--exec", "python3", "-IB", self.script, nonce))
+        proof = confirmed_worker(record, nonce)
+        identity = tuple(record[k] for k in ("api_pid", "api_start", "worker_pid", "worker_start"))
+        if self.identity is not None and self.identity != identity:
+            raise ValueError("The vLLM listener or CUDA worker was replaced. Reattach Studio.")
+        self.identity = identity
+        return proof
+
+    def poll(self):
+        try:
+            self.check()
+            return None
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return 1
+
+
+def attach_wsl(alias, distro, run_dir):
+    from .hybrid_studio import run_path, unused
+    from studio_app.api import create_app
+    from studio_app.server import serve
+    from studio_app.store import Store
+
+    unused(UI_PORT)
+    run_path(run_dir, HOME / "vllm-runs")
+    process = WslVllm(distro)
+    process.check()
+    url = f"http://{HOST}:{worker.PORT}"
+    with httpx.Client(base_url=url, trust_env=False, timeout=60) as http:
+        check_protocol(http, alias)
+    proof = process.check()
+    run_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
+    profile = Profile(id=alias, label=f"Symon · {alias} (WSL2 vLLM lab)", runtime="vllm",
+                      tool_policy="off", artifacts=(), context=512)
+    origin = f"http://{HOST}:{UI_PORT}"
+    app = create_app(process, proof, profile=profile, store=Store(run_dir / "studio.sqlite3"),
+                     studio_url=origin, model_api=url, check_backend=process.check)
+    print(f"Open {origin} · {alias} · {GPU} · {proof['allocated_mib']} MiB allocated", flush=True)
+    serve(app, port=UI_PORT)
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("alias", choices=LAB_ALIASES)
+    cli.add_argument("--distro", help="Attach Windows Studio to an attested vLLM worker in this WSL2 distro.")
+    cli.add_argument("--run-dir", type=Path, help="Fresh direct child of the local SymonStudio/vllm-runs data folder.")
     args = cli.parse_args()
-    if sys.platform != "linux":
-        cli.exit(2, "The vLLM CUDA lab requires a Linux host with a visible NVIDIA GPU.\n")
+    if (sys.platform == "win32" and not (args.distro and args.run_dir)
+            or sys.platform == "linux" and (args.distro or args.run_dir)
+            or sys.platform not in ("linux", "win32")):
+        cli.error("Windows attach requires --distro and --run-dir. Linux attach takes the alias only.")
     try:
-        attach(args.alias)
+        if sys.platform == "win32":
+            attach_wsl(args.alias, args.distro, args.run_dir)
+        else:
+            attach(args.alias)
     except (ValueError, KeyError, IndexError, OSError, subprocess.SubprocessError, httpx.HTTPError) as err:
         cli.exit(1, f"Studio could not verify the local vLLM engine: {err}\n")

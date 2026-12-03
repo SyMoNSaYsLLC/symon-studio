@@ -83,9 +83,9 @@ Each receipt includes the exact prompt and settings, an unmeasured warmup, three
 | Backend | Correct answers | Median first visible text | Median completion tokens/s, end to end | Median engine decode tokens/s | Peak device MiB |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Windows b12909, branded 20B | 3/3 | 637.31 ms | 182.48 | 202.07 | 12,628 |
-| WSL 2, first-party Linux ELF | Pending Windows feature enablement and a working distro | — | — | — | — |
+| WSL 2, first-party Linux ELF | 3/3 | 691.41 ms | 169.39 | 188.34 | 12,483 |
 
-On SYMON the native receipt and GPU CSV are in `reports/wsl-host-preflight-20261203T134209Z/native-comparison/`. WSL reported no installed distribution and Virtual Machine Platform was disabled. A second native run measured first streamed token including reasoning (94.17 ms median), first visible text (630.56 ms), decode (203.61 tokens/s) and end-to-end (184.87 tokens/s). Its raw receipt is in `reports/hybrid-host-20261203T134238Z/matched-ttft/`. The native launcher stayed running. To exercise the experimental Studio UI paths after an approved WSL setup, `python -m tests.live_model_profiles --backend wsl --expect symon-1.0-20b --evidence reports/hybrid-chat.json` and `python -m tests.live_vision --backend wsl --evidence reports/hybrid-vision.json` target only hybrid Studio. These UI checks create test conversations in the active Studio data store.
+On SYMON the native receipt and GPU CSV are in `reports/wsl-host-preflight-20261203T134209Z/native-comparison/`. After enabling Virtual Machine Platform and a normal restart, the Linux engine ran in Debian 13.5 Trixie on the same RTX. The Linux run measured 124.63 ms median to first streamed token. A second native run measured first streamed token including reasoning (94.17 ms median), first visible text (630.56 ms), decode (203.61 tokens/s) and end-to-end (184.87 tokens/s). Its raw receipt is in `reports/hybrid-host-20261203T134238Z/matched-ttft/`. The native launcher stayed running. To exercise the experimental Studio UI paths after an approved WSL setup, `python -m tests.live_model_profiles --backend wsl --expect symon-1.0-20b --evidence reports/hybrid-chat.json` and `python -m tests.live_vision --backend wsl --evidence reports/hybrid-vision.json` target only hybrid Studio. These UI checks create test conversations in the active Studio data store.
 
 ### Edge UI checks in a private hybrid session
 
@@ -98,8 +98,8 @@ $py = '.\.venv\Scripts\python.exe'
 $run20b = Join-Path $env:LOCALAPPDATA 'SymonStudio\hybrid-runs\trial-20b'
 $runVision = Join-Path $env:LOCALAPPDATA 'SymonStudio\hybrid-runs\trial-vision'
 # Run against the corresponding active session, one profile at a time.
-& $py -B -m tests.live_hybrid_browser --run-dir $run20b --distro SymonStudioLab --expect symon-1.0-20b --evidence reports\hybrid-edge-20b.json
-& $py -B -m tests.live_hybrid_browser --run-dir $runVision --distro SymonStudioLab --expect symon-vision-1.0 --evidence reports\hybrid-edge-vision.json
+& $py -B -m tests.live_hybrid_browser --run-dir $run20b --distro SymonDebianLab --expect symon-1.0-20b --evidence reports\hybrid-edge-20b.json
+& $py -B -m tests.live_hybrid_browser --run-dir $runVision --distro SymonDebianLab --expect symon-vision-1.0 --evidence reports\hybrid-edge-vision.json
 ~~~
 
 For 20B this requires the correct arithmetic answer, multiple streamed text deltas, and the same rendered answer after reload. For vision it uploads three PNGs through the actual file input. Each uses the same filename and question, with blue, red or green pixels as the only change. Each answer must match its image and survive reload. Receipts contain file hashes, expected answers, text-chunk counts and pass flags. The PNG fixtures are temporary.
@@ -117,4 +117,4 @@ foreach ($port in $modePorts) {
 }
 ~~~
 
-A passing LAN probe complements the host listener check. Firewalls or network isolation can also prevent a connection. An independent LAN test was not performed in this run.
+On SYMON the three hybrid ports responded on loopback and refused or timed out on the Ethernet addresses. The Debian guest also timed out on all three using its separately routed WSL network. A probe from another physical LAN computer remains unverified.

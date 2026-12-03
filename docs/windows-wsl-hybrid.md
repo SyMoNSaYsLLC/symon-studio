@@ -1,188 +1,173 @@
-# Windows Studio with a WSL2 CUDA engine on SYMON
+# Windows Studio with Debian WSL2 inference
 
-**The working native UI is at [127.0.0.1:8765](http://127.0.0.1:8765/).** On December 3, 2026, the WSL2 test stopped at the Windows feature check. A fresh distribution, Linux CUDA execution, hybrid Edge chat, hybrid vision and hybrid adapter reload all await a working guest. Keep using the native UI while the feature decision is pending.
+The Windows-native UI runs at [127.0.0.1:8765](http://127.0.0.1:8765/). The hybrid UI runs at [127.0.0.1:18765](http://127.0.0.1:18765/). In hybrid mode Windows hosts the web app, chat database, MCP client and credentials. The first-party Linux CUDA engine listens on guest loopback port 18091 and publishes signed runtime evidence on 18092. Use one inference engine at a time on SYMON’s RTX 5070 Ti.
 
-## Machine and measurements
+## Prepare an existing checkout
 
-| Check | Observed on SYMON |
-| --- | --- |
-| Host | Windows 11 Pro 26H2, build 26300.9974. WSL 3.0.5.0, kernel 6.18.58.1-1, default version 2, zero distributions. The WSL feature is enabled and VirtualMachinePlatform is disabled. |
-| Capacity before launch | RTX 5070 Ti, driver 621.47, 1,151 / 16,303 MiB in use. 77.4 GiB available of 95.8 GiB RAM. S: had 194.1 GiB free on NTFS. |
-| Native 20B | b12909-04586184c, branded SHA-256 `aa019e0fa3ea040280a9013a678d619db6288afaea1f44bfc74a57e690cdb9e9`, 4,096 context, one slot, CUDA 25/25. GPU buffers in MiB were model 10,949.38, KV 18.00, compute 94.77. Edge displayed the active model and GPU. |
-| Native direct comparison | One warmup and three correct streamed arithmetic sequences. Median first **visible** text 637.31 ms, median engine decode 202.07 tokens/s, end-to-end 182.48 completion tokens/s including reasoning. Loaded 12,524 MiB, peak 12,628 MiB. On a second matched run with first-token instrumentation, median first token was 94.17 ms, first visible text 630.56 ms, decode 203.61 tokens/s and end-to-end 184.87 tokens/s. The native session is still loaded, so its post-shutdown reading is pending. |
-| Native 20B load and release in a separate, completed session | 1,116 MiB before launch, 12,481 MiB after load, 12,592 MiB sampled peak, 1,108 MiB after shutdown. The two owned listeners closed. See reports/platform-benchmark-20261203T133019Z/rollback-run.json. |
-| Native vision | Blue, red and green classified correctly with the same prompt. 33/33 layers and the projector on CUDA. Edge uploaded a blue PNG and reopened the saved answer. Whole-device VRAM 1,100 MiB before, 2,212 peak, 1,108 after. |
-| Native LoRA lab | Six held-out prompts. Base 0/6, adapter 5/6, fresh PEFT reload 5/6. Native CUDA GGUF serving separately confirmed 0/6 and 5/6 with 25/25 layers. Three unrelated controls regressed from 1/3 to 0/3. Keep this adapter experimental. |
-| Reachability | Native Studio and llama-server listened on 127.0.0.1 only. Connecting to either port on SYMON's own Ethernet address failed. Independent LAN testing and all three hybrid listeners remain untested. |
-| Runtime identity | The Linux ELF and its release library hashes were checked on Windows. The engine executable SHA-256 is 619b918f3f0ac3629c1270320460893627fb8c78d0d4cb22f08e827380d0f35a. vLLM is a separate experimental backend with no Linux GPU result here. |
-
-## Native launch and stop
-
-These are interactive Windows PowerShell commands for this workstation. Open a separate PowerShell and run **nvidia-smi -l 1** to watch the whole GPU before launch, after load, during a reply and after shutdown. Stop that monitor with Ctrl+C.
+The PowerShell commands in this guide start at the checkout root. On SYMON that directory is S:\SymonStudio. On another machine substitute your checkout directory and the actual model directory. Install the Windows Python 3.14 environment using the root README. The hybrid supervisor uses the Debian system Python.
 
 ~~~powershell
 Set-Location 'S:\SymonStudio'
-$env:SYMON_MODEL_DIR = 'S:\SymonStudio\models'
-$env:SYMON_MODEL_FILE = 'S:\SymonStudio\models\symon-1.0-20b-MXFP4.gguf'
-.\.venv\Scripts\python.exe -B studio.py launch
+$root = (Get-Item -LiteralPath '.').FullName
+$py = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+$env:SYMON_MODEL_DIR = (Resolve-Path '.\models').Path
+$env:SYMON_MODEL_FILE = (Resolve-Path (Join-Path $env:SYMON_MODEL_DIR 'symon-1.0-20b-MXFP4.gguf')).Path
+$pin = 'aa019e0fa3ea040280a9013a678d619db6288afaea1f44bfc74a57e690cdb9e9'
+if ((Get-FileHash -LiteralPath $env:SYMON_MODEL_FILE -Algorithm SHA256).Hash -ne $pin) { throw 'Branded GGUF hash mismatch.' }
 ~~~
 
-Open http://127.0.0.1:8765/. Ctrl+C in that foreground launcher's terminal stops its Studio and inference processes together. Verify release with Get-NetTCPConnection and record a GPU sample after shutdown. These are user-session launches. Unattended startup and persistence across sign-out or reboot have not been verified.
+The operator supplies the existing branded GGUF. Each Linux launch verifies it again along with the ELF, shared libraries and any selected projector or adapter. Keep profile-specific model files at their paths relative to the model directory. [Model pins](../models/cards/windows-model-profiles.md)
 
-## Unblock WSL2
+## Native Windows launch and fallback
 
-The current non-administrator shell cannot enable the missing feature. The scoped proposal, requiring approval and an elevated Windows PowerShell, is:
+Run one of these in an ordinary PowerShell after setting the paths above. Stop the foreground launcher with Ctrl+C. It closes its UI and model listener. The plain launch has a 4,096-token context. The explicit high-memory command selects 131,072 tokens and requires a supported 20B profile.
+
+~~~powershell
+& $py -B studio.py launch
+# For the high-context run, after stopping the preceding launcher
+& $py -B studio.py launch --context 131072
+~~~
+
+In another PowerShell, use `nvidia-smi -l 1` to watch idle, load, generation and release. Optional display switching has its own Windows controller and recovery command. On SYMON, a verified one-time handoff transferred the existing AMD-only 1920 × 1080 at 75 Hz session to the tracked guard. Repeating `studio.py server-display` preserved the layout and original dual-monitor recovery snapshot. The Windows display guard runs in the signed-in user session. [Windows display switch](../runtime/README.md#standalone-windows-display-switch)
+
+## Prepare a new Debian guest once
+
+SYMON already has a registered Debian 13.5 Trixie WSL2 instance, **SymonDebianLab**, with its own ext4.vhdx under S:\SymonStudioWSL\SymonDebianLab. It uses the existing Windows NVIDIA driver. The physical dual-boot Debian installation is separate. For an existing instance, inspect its registry name and BasePath and skip installation.
+
+~~~powershell
+wsl.exe --status
+wsl.exe --list --verbose
+Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue | Get-ItemProperty | Select-Object DistributionName,BasePath
+~~~
+
+A host with Virtual Machine Platform disabled requires an approved Administrator PowerShell step. On SYMON, DISM returned 3010 and the feature became enabled after the operator saved work and restarted normally. [Microsoft’s feature instructions](https://learn.microsoft.com/en-us/windows/wsl/install-manual#step-3---enable-virtual-machine-feature)
 
 ~~~powershell
 dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
 ~~~
 
-Inspect DISM's result. If Windows requires a restart, schedule it with the operator's separate approval. Recheck wsl.exe --status and the feature state before proceeding. No other Windows feature change was identified. Keep the existing Linux partitions offline throughout. [Microsoft's Virtual Machine Platform instructions](https://learn.microsoft.com/en-us/windows/wsl/install-manual#step-3---enable-virtual-machine-feature)
-
-## Prepare the Linux engine after WSL2 works
-
-Use **Ubuntu 24.04 LTS x86-64**. Studio's pinned CUDA container stage uses the same Ubuntu baseline, the runtime uses glibc symbols through 2.38 and the pinned CUDA userspace packages target Ubuntu 24.04. The guest uses the Windows NVIDIA driver's WSL interface. This experiment uses standard WSL localhost forwarding with identifiable loopback listeners. If the host networking mode cannot provide those listeners, stop at the failed check. [NVIDIA's WSL driver guidance](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
-
-Create a *new* distro on S:. Check that both its name and destination are free. Start its first interactive session to complete the Ubuntu user setup.
+For a **fresh** guest and an unused destination only, run this from normal Windows PowerShell. Ubuntu packages are not added to Debian’s apt sources. The setup script extracts two individually checked NVIDIA runtime packages into the user’s private engine directory. [Pinned release and user libraries](../scripts/hybrid/README.md) · [NVIDIA CUDA on WSL](https://docs.nvidia.com/cuda/wsl-user-guide/index.html)
 
 ~~~powershell
-$registered = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue | Get-ItemProperty | Select-Object -ExpandProperty DistributionName -ErrorAction Stop)
-if ($registered -contains 'SymonStudioLab') { throw 'The distro name is already registered. Inspect before continuing.' }
-if (Test-Path 'S:\SymonStudioWSL\SymonStudioLab') { throw 'Destination already exists. Inspect before continuing.' }
-wsl.exe --install Ubuntu-24.04 --name SymonStudioLab --location S:\SymonStudioWSL\SymonStudioLab --version 2 --no-launch
-if ($LASTEXITCODE) { throw 'Installation did not complete. Inspect the result before starting a distribution.' }
-wsl.exe --list --verbose
-wsl.exe --distribution SymonStudioLab
+$distro = 'SymonDebianLab'
+$destination = 'S:\SymonStudioWSL\SymonDebianLab'
+$registered = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue | Get-ItemProperty | Select-Object -ExpandProperty DistributionName)
+if ($registered -contains $distro -or (Test-Path -LiteralPath $destination)) { throw 'Existing distro or destination. Inspect the installed instance.' }
+$parent = Split-Path -Parent $destination
+New-Item -ItemType Directory -Force -Path $parent | Out-Null
+wsl.exe --install Debian --name $distro --location $destination --version 2 --no-launch
+if ($LASTEXITCODE) { throw 'Debian installation failed.' }
+wsl.exe -d $distro -u root --exec /usr/sbin/useradd --create-home --shell /bin/bash symonlab
+if ($LASTEXITCODE) { throw 'Inspect the Debian user setup.' }
+wsl.exe --manage $distro --set-default-user symonlab
+if ($LASTEXITCODE) { throw 'Cannot set the distro user.' }
+wsl.exe -d $distro -u root --exec apt-get update
+if ($LASTEXITCODE) { throw 'Debian package index update failed.' }
+wsl.exe -d $distro -u root --exec apt-get install -y --no-install-recommends python3 curl ca-certificates libgomp1 libstdc++6 libssl3t64
+if ($LASTEXITCODE) { throw 'Guest dependency setup failed.' }
+$linuxRoot = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u $root).Trim()
+wsl.exe -d $distro -u symonlab --exec /usr/lib/wsl/lib/nvidia-smi
+if ($LASTEXITCODE) { throw 'The Linux GPU interface is unavailable.' }
+wsl.exe -d $distro -u symonlab --cd $linuxRoot --exec sh scripts/hybrid/prepare-engine.sh /home/symonlab/.local/share/SymonStudio/engine-619b918f
+if ($LASTEXITCODE) { throw 'Pinned engine setup failed.' }
 ~~~
 
-In Ubuntu, use the normal distro user. If one of the listed OS packages is absent, install only the missing userspace dependency in the new distro before staging the engine. Relevant userspace dependencies include python3, curl, ca-certificates, tar, coreutils, dpkg, libc-bin, libgcc-s1, libstdc++6, libgomp1 and libssl3t64. Fresh Ubuntu WSL images may need the guest's libgomp1 package for OpenMP. [Ubuntu 24.04.5 WSL package manifest](https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.manifest) The Linux supervisor uses Python 3.11+ and its standard library. Start from a fresh engine destination. The script downloads the pinned first-party release and two NVIDIA runtime packages into that distro, verifies checksums, extracts locally and checks dynamic library resolution. Existing model files remain in place on S:.
+SYMON’s Debian guest has KDE Plasma 6.3.6, Kate 25.04.3 and Konsole 25.04.2. Kate registered on a private D-Bus in an offscreen test, WSLg’s display socket was present, and the package transaction added zero running services and zero listening TCP endpoints. An interactive full Plasma desktop was outside this test. KDE packages are optional for inference.
 
-~~~bash
-set -e
-cd /mnt/s/SymonStudio
-test -c /dev/dxg
-/usr/lib/wsl/lib/nvidia-smi
-python3 --version
-if ! dpkg-query -W -f='${Status}' libgomp1 2>/dev/null | grep -qx 'install ok installed'; then
-    sudo apt-get update
-    sudo apt-get install --no-install-recommends libgomp1
-fi
-sh scripts/hybrid/prepare-engine.sh "$HOME/.local/share/SymonStudio/engine-619b918f"
-sha256sum models/symon-1.0-20b-MXFP4.gguf
-~~~
+## Launch the hybrid session
 
-Compare the digest against `aa019e0fa3ea040280a9013a678d619db6288afaea1f44bfc74a57e690cdb9e9`. The first real CUDA workload below is a completion by the hash-verified ELF. Seeing the GPU in nvidia-smi is a detection check. Preparing the engine can coexist with native Studio. Stop the owned native engine **before starting Linux inference** to free the RTX for a fair comparison.
-
-## Start one isolated hybrid session
-
-Use **two Windows PowerShell windows**. Use the same run name in both. Each new load needs a fresh name. The tested Windows Studio uses the existing Python 3.14 environment, the same UI and Windows MCP client, and a disposable SQLite store next to a private session descriptor under the current user's LocalAppData. The descriptor contains a session secret. Keep it out of source control and evidence bundles.
-
-In window A, set the profile and new run name, prepare the descriptor and start the Linux supervisor in the foreground:
+**PowerShell A** owns the Linux engine. Run the checkout setup block at the top first. For the high-memory 20B profile, this requests 131,072 tokens, one slot, a logical batch of 2,048 and microbatch 512. The engine verifies the effective context and slot count from its own API, reads both batch sizes from the real startup log, and checks that KV banks are on CUDA0 before signing readiness. The Windows attacher independently checks the selected WSL2 distro and process identity.
 
 ~~~powershell
-Set-Location 'S:\SymonStudio'
-$distro = 'SymonStudioLab'
-$profile = 'symon-1.0-20b'
-$runName = 'hybrid-20b-01'
-$run = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" $runName
-.\.venv\Scripts\python.exe -B -m runtime.hybrid_studio prepare --profile $profile --run-dir $run
-if ($LASTEXITCODE) { throw 'Hybrid preparation failed.' }
-$descriptor = (wsl.exe -d $distro --exec wslpath -a -u (Join-Path $run 'session.json')).Trim()
-if ($LASTEXITCODE -or !$descriptor) { throw 'Cannot locate the session descriptor in this distro.' }
-$guestHome = (wsl.exe -d $distro --exec printenv HOME).Trim()
-if ($LASTEXITCODE -or !$guestHome) { throw 'Cannot determine the Linux user home.' }
-wsl.exe -d $distro --cd /mnt/s/SymonStudio --exec python3 -B -m runtime.hybrid_engine --session-file $descriptor --engine-dir "$guestHome/.local/share/SymonStudio/engine-619b918f" --models /mnt/s/SymonStudio/models
+$distro = 'SymonDebianLab'
+$alias = 'symon-1.0-20b'
+$run = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" ([guid]::NewGuid().ToString('N'))
+& $py -B -m runtime.hybrid_studio prepare --profile $alias --context 131072 --ubatch 512 --run-dir $run
+if ($LASTEXITCODE) { throw 'Hybrid session preparation failed.' }
+$linuxRoot = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u $root).Trim()
+$linuxModels = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u $env:SYMON_MODEL_DIR).Trim()
+$descriptor = (wsl.exe -d $distro -u symonlab --exec wslpath -a -u (Join-Path $run 'session.json')).Trim()
+if ($LASTEXITCODE -or !$linuxRoot -or !$linuxModels -or !$descriptor) { throw 'Check the guest mount paths.' }
+Write-Host "In PowerShell B at the checkout root, run this after Linux reports Ready:"
+Write-Host ".\.venv\Scripts\python.exe -B -m runtime.hybrid_studio attach --distro $distro --run-dir ""$run"""
+wsl.exe -d $distro -u symonlab --cd $linuxRoot --exec python3 -B -m runtime.hybrid_engine --session-file $descriptor --engine-dir /home/symonlab/.local/share/SymonStudio/engine-619b918f --models $linuxModels
 ~~~
 
-Wait for Linux readiness. In window B, attach Windows Studio. The controller checks the selected distro, owning processes, signed readiness, full layer offload, CUDA buffers, a successful completion and the advertised alias. Linux saves the raw, matched device, layer, buffer and optional projector or adapter lines under ~/.local/state/SymonStudio/hybrid/<run_id>/engine.cuda.log with owner-only access. A failed check leaves this mode unavailable.
+**PowerShell B** owns the Windows UI. Open it at the same checkout root and execute the attach command printed by A, including the generated absolute run directory. Open [hybrid Studio](http://127.0.0.1:18765/) in Windows Edge once the UI reports ready. The session keeps its SQLite database and private descriptor under the user’s LocalAppData. Only share the run directory name with the local test commands. Keep the descriptor out of evidence bundles. The Linux startup evidence is saved under the Debian user’s home at .local/state/SymonStudio/hybrid/RUN_ID/engine.cuda.log.
+
+To stop this **interactive** session, press Ctrl+C in B, then Ctrl+C in A. Verify release before starting another GPU workload:
 
 ~~~powershell
-Set-Location 'S:\SymonStudio'
-$runName = 'hybrid-20b-01'
-$run = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" $runName
-.\.venv\Scripts\python.exe -B -m runtime.hybrid_studio attach --run-dir $run --distro SymonStudioLab
+Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object LocalPort -in 18765,18091,18092 | Select-Object LocalAddress,LocalPort,OwningProcess
+nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv
 ~~~
 
-In Edge on **this Windows host**, open http://127.0.0.1:18765/ after attachment succeeds. Linux owns inference on 18091 and the proof listener on 18092. No Claude client or extra connector authorization is needed for chat, vision or the adapter test.
+The listener query should return no rows. To roll back, run the native launch command. This procedure creates no Windows service. The real tests ran in a signed-in user session. Persistence through sign-out, Windows startup or reboot requires separate qualification.
 
-## Exercise the hybrid round trip
+**Other profiles and capacities.** Remove both tuning arguments from the prepare command for the standard 4,096-token 20B, the 4,096-token vision profile, or either 512-token LoRA lab profile. Use a fresh session per load. The allowed 20B contexts are 4,096, 32,768, 65,536, 98,304, 114,688, 122,880 and 131,072. Tuned microbatches are 128, 256, 512, 1,024 and 2,048. Both fields are fixed for the life of the session. A legitimate long context consumes real KV memory even at idle. Use model accuracy, measured decode speed, whole-board VRAM and temperature to decide which settings suit a workload.
 
-Use a third Windows PowerShell. Set the paths once. Use a new receipt directory for each comparison.
+## Repeat the checks
+
+Use a third Windows PowerShell at the checkout root with the same model environment variables. Set the active run path to the printed directory from A. Each acceptance command needs a fresh output path.
 
 ~~~powershell
-Set-Location 'S:\SymonStudio'
-$env:SYMON_MODEL_DIR = 'S:\SymonStudio\models'
-$env:SYMON_MODEL_FILE = 'S:\SymonStudio\models\symon-1.0-20b-MXFP4.gguf'
-$py = '.\.venv\Scripts\python.exe'
-$r = 'reports\hybrid-pair-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+$py = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+$r = 'reports\hybrid-review-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
 New-Item -ItemType Directory $r -ErrorAction Stop | Out-Null
-~~~
-
-1. With **native only** running, run the first command below before switching. With **hybrid 20B only** running, run the second and third. Both benchmark runs check the same branded hash and 4,096 context, send the identical prompt and settings, use one warmup and three timed requests, and save raw GPU samples. Engine decode and first visible output are separate timings.
-
-~~~powershell
-& $py -B -m tests.benchmark_backends --backend native --evidence "$r\native"
-# Switch backend, then:
-& $py -B -m tests.benchmark_backends --backend wsl --evidence "$r\linux"
-& $py -B -m tests.live_model_profiles --backend wsl --expect symon-1.0-20b --evidence "$r\linux-studio-chat.json"
-~~~
-
-2. Drive installed Microsoft Edge through the real Windows UI. The browser test verifies a streamed correct answer, reloads the saved chat and checks its ID belongs to the isolated database. An ordinary Edge tab also opens the same UI. SYMON has Playwright 1.65.3 and greenlet 3.5.6 under the ignored envs directory. In a fresh checkout install the browser-test dependencies in the indicated separate directory once. Run the following in acceptance window C.
-
-~~~powershell
-$edgeDeps = 'S:\SymonStudio\envs\hybrid-edge'
+# Use the actual absolute path printed by A
+$run = Read-Host 'Absolute hybrid run directory'
+& $py -B -m tests.live_model_profiles --backend wsl --expect symon-1.0-20b --evidence "$r\studio-chat.json"
+$edgeDeps = Join-Path (Get-Location).Path 'envs\hybrid-edge'
 if (!(Test-Path (Join-Path $edgeDeps 'playwright'))) {
-    & $py -m pip install --only-binary=:all: --target $edgeDeps playwright==1.65.3 greenlet==3.5.6
-    if ($LASTEXITCODE) { throw 'Edge test dependencies did not install.' }
+    & $py -B -m pip install --only-binary=:all: --target $edgeDeps playwright==1.65.3 greenlet==3.5.6
+    if ($LASTEXITCODE) { throw 'Edge test dependency did not install.' }
 }
 $env:PYTHONPATH = $edgeDeps
-$run20b = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" 'hybrid-20b-01'
-& $py -B -m tests.live_hybrid_browser --run-dir $run20b --distro SymonStudioLab --expect symon-1.0-20b --visible --evidence "$r\linux-edge-chat.json"
+& $py -B -m tests.live_hybrid_browser --run-dir $run --distro SymonDebianLab --expect symon-1.0-20b --visible --evidence "$r\edge-chat.json"
 ~~~
 
-3. Stop each hybrid session with **Ctrl+C in window B, then Ctrl+C in window A**. Verify the three listeners close and record whole-device memory. Reuse the same RTX sequentially. Reload with profile **symon-vision-1.0**, fresh run name **hybrid-vision-01** in both windows. From window C run:
+The 4,096-token comparison uses `-m tests.benchmark_backends --backend wsl --evidence "$r\short"`. For the explicitly tuned 131,072-token profile, run the Edge retrieval, direct engine retrieval and heat tests **one at a time**. Run the browser test before enabling a connector. Edge sends the entire 394,159-byte ledger through the composer, checks the exact checkpoint across streamed chunks and reopens the full prompt and answer. Its receipt includes the byte count and SHA-256. The Studio prompt limit on this profile is 524,288 UTF-8 bytes. Its 131,072-token context also includes the model's chat template, history and output. The direct test independently measures the ledger with the engine's tokenizer. For the Windows comparison, start the native 131,072-token launcher, use a fresh evidence directory, and repeat the direct retrieval, short benchmark and both thermal commands with `--backend native`.
 
 ~~~powershell
-& $py -B -m tests.live_vision --backend wsl --evidence "$r\linux-vision.json"
-$runVision = Join-Path "$env:LOCALAPPDATA\SymonStudio\hybrid-runs" 'hybrid-vision-01'
-& $py -B -m tests.live_hybrid_browser --run-dir $runVision --distro SymonStudioLab --expect symon-vision-1.0 --visible --evidence "$r\linux-edge-vision.json"
+& $py -B -m tests.live_hybrid_browser --run-dir $run --distro SymonDebianLab --expect symon-1.0-20b --long-context --evidence "$r\edge-long.json"
+if ($LASTEXITCODE) { throw 'Long-context Edge acceptance failed.' }
+& $py -B -m tests.long_context_retrieval --backend wsl --evidence "$r\long-retrieval"
+if ($LASTEXITCODE) { throw 'Long-context retrieval failed. Inspect its receipt.' }
+& $py -B -m tests.benchmark_backends --backend wsl --context 131072 --evidence "$r\short-131k"
+if ($LASTEXITCODE) { throw 'The matched short request failed.' }
+& $py -B -m tests.thermal_benchmark --backend wsl --context 131072 --workload decode --seconds 900 --evidence "$r\thermal-decode"
+if ($LASTEXITCODE) { throw 'The sustained generation test failed.' }
+& $py -B -m tests.thermal_benchmark --backend wsl --context 131072 --workload prefill --seconds 180 --evidence "$r\thermal-prefill"
 ~~~
 
-   The Edge check uploads three identically sized solid blue, red and green PNGs under the same filename. It asks “What is the main color of this image? Answer with the color name.” in a fresh conversation for each image and reopens each saved answer. Saved conversations preserve the attachment marker and answer.
+The decode workload repeats the short generation case for at least 15 minutes. The separate three-minute prefill workload reprocesses the approximately 120k-token ledger with its prompt cache disabled and checks the returned marker on every request. Each timed run finishes its last request. Compare runs with matching context, batch and microbatch from both real startup logs. Windows uses the pinned binary's batch defaults.
 
-4. Use fresh sessions in this exact order. Keep window C open, use the same held-out fixture and score each session while its correct alias is loaded. The adapter stays immutable.
+For **vision**, choose symon-vision-1.0 during preparation and omit context and microbatch overrides. Run `tests.live_vision --backend wsl --evidence "$r\vision.json"` and repeat the browser test with the new run directory and `--expect symon-vision-1.0`. Edge uploads three images under the same filename, asks the same question, and reopens each saved conversation.
 
-| Run name | Profile | Command in window C |
-| --- | --- | --- |
-| hybrid-base-01 | symon-qwen-lab | `& $py -B -m scripts.training.eval_api --port 18091 --alias symon-qwen-lab > "$r\base.json"` |
-| hybrid-adapter-01 | symon-lora-lab | `& $py -B -m scripts.training.eval_api --port 18091 --alias symon-lora-lab > "$r\adapter.json"` |
-| hybrid-reload-01 | symon-lora-lab, after full shutdown and relaunch | `& $py -B -m scripts.training.eval_api --port 18091 --alias symon-lora-lab > "$r\reload.json"` |
+For **LoRA**, create three sequential low-context sessions with the aliases symon-qwen-lab, symon-lora-lab and symon-lora-lab after a full stop and fresh launch. Run `& $py -B -m scripts.training.eval_api --port 18091 --alias symon-qwen-lab` for the base. Use symon-lora-lab for the other two. The evaluator reads the same fixed held-out routing fixture and three general-instruction controls. These sessions reuse the pinned adapter and base.
 
-   Check the fixture hash, six routing results, three unrelated controls and the independent fresh-load score in each output. Baseline reference is 0/6 → 5/6 → 5/6. Record whatever Linux actually returns.
+## Acceptance on SYMON
 
-5. For the final usable session, reselect **symon-1.0-20b** with a fresh run name and start windows A and B again. Leave that session open only after its checks pass. On SYMON inspect listener addresses and the distro's TCP endpoints. From **another machine on the same LAN**, test each port at SYMON's LAN IP. Record both the successful local check and the three refused or timed-out connections. A local Ethernet-address probe alone cannot establish reachability from another device.
+The post-restart guest identified the RTX via the Windows driver 621.47 under Linux kernel 6.18.58.1-microsoft-standard-WSL2, Python 3.13.5 and glibc 2.41. A CUDA driver kernel returned all 256 expected results. The first-party engine matched SHA-256 619b918f3f0ac3629c1270320460893627fb8c78d0d4cb22f08e827380d0f35a. Both engines used the same verified branded GGUF. A 4,096-token comparison used the same prompt, deterministic settings, one slot, one warmup and three measured correct requests per backend.
+
+| 4,096-token case | Native Windows | Debian WSL2 |
+| --- | ---: | ---: |
+| Full CUDA layer offload | 25/25 | 25/25 |
+| Median first streamed token | 94.17 ms | 124.63 ms |
+| Median first visible answer text | 630.56 ms | 691.41 ms |
+| Median engine decode | 203.61 tokens/s | 188.34 tokens/s |
+| Median end-to-end completion | 184.87 tokens/s | 169.39 tokens/s |
+| Sampled peak device memory during measured requests | 12,628 MiB | 12,483 MiB |
+
+The Debian-backed Studio streamed a correct Edge chat answer and reopened the saved conversation. The model completed a source-file read through Windows Studio’s enabled MCP tool. The Debian vision profile ran 33/33 text layers and its projector on CUDA0, answered blue, red and green correctly through actual Edge file uploads, and reloaded all three saved turns. Sign-in for a private cloud connector belongs to the Studio session. A signed-in Drive or GitHub read requires its own credential and acceptance check.
+
+At 131,072 tokens and microbatch 512, both native and Debian used 3,072 MiB plus 18 MiB of CUDA KV memory. Each engine recovered the exact marker from 120,054 uncached prompt tokens. In the separate Debian Edge test, Studio streamed the marker in nine text chunks and reopened the complete 394,159-byte prompt and answer from the saved session. The native training evaluation scored 0/6 base and 5/6 adapted, with five held-out matches after a fresh PEFT reload. Three separate Debian GGUF engine sessions using the same held-out routing fixture also scored 0/6 base, 5/6 with the adapter and 5/6 after a fresh adapter load. The three unrelated instruction controls scored 1/3, 0/3 and 0/3 respectively. The adapter improves this routing task and regresses on those controls. [Model development evaluation](model-development-evaluation.md) · [Separate vLLM lab](vllm-lab.md)
+
+**Local network scope.** Windows listed the hybrid UI, engine and proof sockets on 127.0.0.1 only. All three answered local controls and rejected connections to SYMON’s physical Ethernet addresses from Windows. Debian’s separate virtual network namespace also timed out connecting to the Windows Ethernet address on all three ports. An independent physical LAN observer was unavailable. To complete that check, while the UI is healthy, run the following from a separate LAN computer using SYMON’s actual LAN address. Each probe should return False.
 
 ~~~powershell
-Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 18765,18091,18092 | Select-Object LocalAddress,LocalPort,OwningProcess
-wsl.exe -d SymonStudioLab --exec ss -lnt
-# On a second LAN machine, substitute SYMON's actual LAN IP.
-$studioLan = '<SYMON LAN IP>'
+$studioLan = Read-Host 'LAN address of SYMON'
 18765,18091,18092 | ForEach-Object { [pscustomobject]@{Port=$_; Reachable=(Test-NetConnection $studioLan -Port $_ -InformationLevel Quiet)} }
 ~~~
 
-To return to native at any stage, stop both owned hybrid terminals, check those three listeners have closed, then use the native launch command. This preserves other WSL workloads, remote-access services, existing chat data and the original model files.
-
-## Evidence retained on SYMON
-
-All paths below are under S:\SymonStudio. Machine receipts are ignored by Git.
-
-| Evidence | Relative path |
-| --- | --- |
-| Windows build, features, hardware, access snapshot | reports/wsl-host-preflight-20261203T134209Z/preflight.json |
-| First-token timing, repeated matched requests and raw GPU samples | reports/hybrid-host-20261203T134238Z/matched-ttft/receipt.json and gpu.csv |
-| Earlier matched requests and GPU samples | reports/wsl-host-preflight-20261203T134209Z/native-comparison/receipt.json and gpu.csv |
-| Process-owned native listeners, host Ethernet probes, real Edge page | reports/hybrid-host-20261203T134238Z/native-ready.json, edge-ready.json and native-edge-playwright.json |
-| Native blue/red/green and saved Edge conversation | reports/vision-qualification-20261203T133242Z/vision1-controls.json and vision1-browser.json |
-| Native held-out/reload and CUDA serving | models/adapters/lora/symon-routing-20261203/qualification.json and gguf/serving-cuda.json |
-| Model-to-MCP source read | reports/studio-source-chat-20261203T133644Z/source-chat.json |
-| Model profiles, coders, images and GPU benchmark | reports/platform-benchmark-20261203T133019Z/ |
+On SYMON, receipts are under reports/wsl-live-20261203-postboot. Each real profile load has its own readiness, raw engine CUDA log and shutdown evidence when stopped. The acceptance directories include Edge, transcript reload, validated GPU and network receipts. These operator-local evidence files and model weights are excluded from Git.

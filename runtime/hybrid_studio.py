@@ -41,15 +41,19 @@ def unused(port):
             raise ValueError(f"Local port {port} is occupied. Its owner was left running.") from None
 
 
-def prepare(path, alias, root=None):
+def prepare(path, alias, root=None, *, context=None, ubatch=None):
     run_path(path, root)
-    if alias not in engine.ALIASES:
-        raise ValueError("Unrecognized hybrid profile.")
+    size = engine.profile_context(alias, context)
+    opts = {"version": 1}
+    if context is not None or ubatch is not None:
+        if alias != ALIAS or (ubatch is not None and (type(ubatch) is not int or ubatch not in engine.UBATCH_20B)):
+            raise ValueError("Context and microbatch tuning require the 20B profile and an allowed size.")
+        opts = {"version": 2, "context": size, "ubatch": ubatch if ubatch is not None else 512}
     for port in (UI_PORT, engine.MODEL_PORT, engine.PROOF_PORT):
         unused(port)
     path.mkdir(parents=True, exist_ok=False)
     with (path / "session.json").open("x", encoding="utf-8") as out:
-        json.dump({"version": 1, "run_id": secrets.token_hex(16), "secret": secrets.token_hex(32),
+        json.dump({**opts, "run_id": secrets.token_hex(16), "secret": secrets.token_hex(32),
                    "alias": alias}, out)
 
 
@@ -105,10 +109,10 @@ def relay_path(executable):
                          path.parent.name, flags=re.IGNORECASE) is not None)
 
 
-def check_relays():
+def check_relays(ports=None):
     import psutil
 
-    ports = {engine.MODEL_PORT, engine.PROOF_PORT}
+    ports = {engine.MODEL_PORT, engine.PROOF_PORT} if ports is None else set(ports)
     seen = set()
     try:
         for row in psutil.net_connections(kind="tcp"):
@@ -121,19 +125,36 @@ def check_relays():
     except psutil.Error:
         raise ValueError("Cannot verify the Windows WSL loopback relay owner.") from None
     if seen != ports:
-        raise ValueError("Expected identifiable WSL localhost-forwarding listeners on both hybrid ports.")
+        raise ValueError("Expected identifiable WSL localhost-forwarding listeners on the requested ports.")
+
+
+def check_kv_banks(proof):
+    banks = proof.get("kv_banks_mib")
+    total = (proof.get("buffers_mib") or {}).get("kv")
+    if (not isinstance(banks, list) or not banks or type(total) not in (int, float)
+            or any(type(n) not in (float, int) or not math.isfinite(n) or n <= 0 for n in banks)
+            or not math.isclose(sum(banks), total, abs_tol=.01)
+            or type(proof.get("cpu_kv_mib")) not in (float, int) or proof["cpu_kv_mib"] != 0):
+        raise ValueError("The Linux engine did not prove that all tuned KV banks reside on CUDA0.")
 
 
 def verify(proof, session, challenge, upstream):
     alias = session["alias"]
-    expected = {"version": 1, "os": "linux", "backend": engine.ENGINE, "model_port": engine.MODEL_PORT,
+    expected = {"version": session["version"], "os": "linux", "backend": engine.ENGINE, "model_port": engine.MODEL_PORT,
                 "runtime_sha256": engine.BINARY_SHA, "alias": alias, "run_id": session["run_id"],
                 "challenge": challenge, "device": GPU, **engine.pins(alias, upstream)}
     if (not isinstance(proof, dict) or any(proof.get(k) != v or k not in proof for k, v in expected.items())
             or type(proof["version"]) is not int or proof.get("gpu_ok") is not True
             or proof.get("completion_verified") is not True or type(proof.get("pid")) is not int
-            or proof["pid"] <= 0 or proof.get("context") != (4096 if alias in (ALIAS, engine.VISION) else 512)):
+            or proof["pid"] <= 0 or type(proof.get("context")) is not int
+            or proof["context"] != engine.profile_context(alias, session.get("context"))):
         raise ValueError("The Linux engine did not prove the selected model, GPU and completion.")
+    if session["version"] == 2 or "slots" in proof:
+        if type(proof.get("slots")) is not int or proof["slots"] != 1:
+            raise ValueError("The Linux engine did not attest one active slot.")
+    if session["version"] == 2 and (type(proof.get("batch")) is not int or proof["batch"] != engine.BATCH_20B
+                                    or type(proof.get("ubatch")) is not int or proof["ubatch"] != session["ubatch"]):
+        raise ValueError("The Linux engine did not attest the selected batch and microbatch.")
     signed = proof.get("signature")
     unsigned = {k: v for k, v in proof.items() if k != "signature"}
     if (not isinstance(signed, str) or not re.fullmatch("[a-f0-9]{64}", signed)
@@ -146,13 +167,16 @@ def verify(proof, session, challenge, upstream):
             or any(type(buffers.get(k)) not in (int, float) or not math.isfinite(buffers[k]) or buffers[k] <= 0
                    for k in ("model", "compute", "kv"))):
         raise ValueError("The Linux engine did not prove full layer, model, KV and compute offload.")
+    if session["version"] == 2:
+        check_kv_banks(proof)
     if alias == engine.VISION and proof.get("projector_device") != "CUDA0":
         raise ValueError("The Linux vision projector did not prove CUDA offload.")
     if alias in (engine.LORA, engine.BASE) and proof.get("adapter_loaded") is not (alias == engine.LORA):
         raise ValueError("The Linux engine reported an unexpected adapter state.")
     if not isinstance(proof.get("model_path"), str) or not PurePosixPath(proof["model_path"]).is_absolute():
         raise ValueError("The Linux engine did not identify the loaded model file.")
-    fields = ("run_id", "device", "layers", "buffers_mib", "context", "backend", "os", "model_sha256", "model_path",
+    fields = ("run_id", "device", "layers", "buffers_mib", "context", "slots", "batch", "ubatch", "kv_banks_mib",
+              "cpu_kv_mib", "backend", "os", "model_sha256", "model_path",
               "runtime_sha256", "gpu_ok", "completion_verified", "projector_device", "projector_sha256",
               "projector_path", "adapter_sha256", "adapter_loaded", "adapter_path")
     return {"runtime": engine.ENGINE, **{k: proof[k] for k in fields if k in proof}}
@@ -174,6 +198,7 @@ class WslEngine:
             raise ValueError("The Linux engine changed process identity. Reattach Studio.")
         if distro is not None:
             check_distro(distro, challenge, proof)
+            engine.runtime_capacity(request_json(engine.MODEL_PORT, "/props"), evidence["context"])
         models = request_json(engine.MODEL_PORT, "/v1/models").get("data")
         if (not isinstance(models, list) or len(models) != 1 or not isinstance(models[0], dict)
                 or models[0].get("id") != self.session["alias"]):
@@ -204,9 +229,10 @@ def attach(path, distro, upstream):
     process = WslEngine(session, upstream)
     evidence = process.check(distro)
     if alias in (engine.LORA, engine.BASE):
-        profile = Profile(id=alias, label=alias + " (WSL2 lab)", runtime="wsl2", tool_policy="off", artifacts=())
+        profile = Profile(id=alias, label=alias + " (WSL2 lab)", runtime="wsl2", tool_policy="off", artifacts=(),
+                          context=evidence["context"])
     else:
-        profile = replace(get_profile(alias), runtime="wsl2")
+        profile = replace(get_profile(alias), runtime="wsl2", context=evidence["context"])
     app = create_app(process, evidence, store=Store(path / "studio.sqlite3"), profile=profile,
                      studio_url=ORIGIN, model_api=MODEL_API, check_backend=process.check)
     print(f"Open {ORIGIN} · {alias} · {GPU} · WSL2 {distro}", flush=True)
@@ -219,6 +245,8 @@ def main():
     new = commands.add_parser("prepare", help="Create a fresh private session before starting Linux.")
     new.add_argument("--run-dir", type=Path, required=True)
     new.add_argument("--profile", choices=engine.ALIASES, required=True)
+    new.add_argument("--context", type=int, help="Opt in to a supported 20B context. The default is 4096 for 20B.")
+    new.add_argument("--ubatch", type=int, choices=engine.UBATCH_20B, help="20B microbatch (logical batch 2048).")
     host = commands.add_parser("attach", help="Verify the running WSL2 engine and open a separate UI listener.")
     host.add_argument("--run-dir", type=Path, required=True)
     host.add_argument("--distro", required=True)
@@ -228,7 +256,7 @@ def main():
         cli.exit(2, "Start the hybrid Studio UI from Windows.\n")
     try:
         if args.action == "prepare":
-            prepare(args.run_dir, args.profile)
+            prepare(args.run_dir, args.profile, context=args.context, ubatch=args.ubatch)
             print(f"Created {args.run_dir / 'session.json'}. Start the Linux supervisor in WSL2.")
         else:
             attach(args.run_dir, args.distro, args.upstream)
