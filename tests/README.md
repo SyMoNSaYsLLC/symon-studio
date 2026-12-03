@@ -23,6 +23,12 @@ This creates real saved conversations, checks the actual page response for multi
 
 For the integrated Kalshi bridge and Caddy, use the [Windows loopback verification](../deploy/windows/kalshi/README.md). This exercises the real processes without signing in to a Kalshi account.
 
+With a local 20B Studio session running and all connector tools disabled, the layout check saves one real chat, reopens its streamed answer, and exercises sidebar search, navigation, keyboard focus, and composer visibility at 1280×820, 390×844, and 320×568. After installing Playwright as above, run the following in the checkout. The default Studio port is 8765. Supply `--port` for a different loopback session. The optional evidence directory must be new.
+
+```powershell
+.\.venv\Scripts\python.exe tests\live_browser.py --layout --layout-evidence ("reports\layout-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+```
+
 Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote services, or browser interaction explicit and separate from test discovery.
 
 ## Windows image acceptance

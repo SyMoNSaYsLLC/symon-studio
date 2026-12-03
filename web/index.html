@@ -1,51 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>Symon Studio</title><link rel="icon" href="/web/assets/mark-32.png">
   <link rel="stylesheet" href="/web/assets/symoneural.css"><link rel="stylesheet" href="/web/studio.css">
   <script defer src="/web/studio.js"></script>
 </head>
-<body>
-<header><div class="wrap bar">
-  <a class="logo" href="#chat"><img src="/web/assets/mark-64.png" alt=""><b>SyMo<i>NeuRaL</i></b></a>
-  <span class="studio-name">Symon Studio</span>
-  <span class="gpu-status" id="gpu">Checking GPU…</span>
-</div></header>
-<nav class="ns-tabs studio-tabs" aria-label="Studio"><div class="wrap ns-tabwrap">
-  <a class="ns-tab on" id="chat-tab" href="#chat">Chat</a>
-  <a class="ns-tab" id="images-tab" href="#images" hidden>Images</a>
-  <a class="ns-tab" id="links-tab" href="#connectors">Connectors</a>
-  <a class="ns-tab" id="plugins-tab" href="#plugins">Plugins</a>
-  <a class="ns-tab" id="agents-tab" href="#agents">Agents</a>
-</div></nav>
-<main class="wrap workspace">
-<section id="chat-pane" class="cu" aria-label="Chat">
-  <aside class="cu-rail"><div class="cu-railtop"><button id="new" class="cu-new">＋ New conversation</button></div>
-    <h2 class="cu-railhead">Conversations</h2>
-    <label class="visually-hidden" for="history-filter">Search conversations</label>
-    <input class="rail-search" id="history-filter" type="search" placeholder="Search conversations" autocomplete="off">
-    <ul id="history" class="cu-hist"></ul>
-    <a class="rail-link" href="#connectors">Manage connectors ↗</a>
-  </aside>
-  <div class="cu-main">
-    <div id="welcome" class="studio-hero"><div class="studio-welcome">
-      <p class="cu-who">Local workspace</p><h1>What are we building?</h1>
-      <p>Chat with Symon on your GPU. Add tools only when you need them.</p>
-      <div class="studio-quick">
-        <button type="button" data-use-prompt="Explain what a GGUF file contains in three bullets.">Try a prompt</button>
-        <a href="#connectors">Connect a tool</a>
-      </div>
-    </div></div>
-    <div id="transcript" class="cu-log" aria-label="Conversation"></div>
+<body class="studio-shell">
+<aside id="studio-sidebar" aria-label="Studio sidebar">
+  <div class="sidebar-brand">
+    <a class="logo" href="#chat" aria-label="Symon Studio chat"><img src="/web/assets/mark-64.png" alt=""><b>Symon <i>Studio</i></b></a>
+    <button type="button" id="sidebar-close" class="icon-button" aria-label="Close sidebar"><span aria-hidden="true">×</span></button>
+  </div>
+  <div class="sidebar-actions">
+    <button type="button" id="new" class="cu-new"><span class="new-icon" aria-hidden="true">+</span>New conversation</button>
+    <label class="search-box"><span class="search-icon" aria-hidden="true"></span>
+      <span class="visually-hidden">Search conversations</span>
+      <input id="history-filter" type="search" placeholder="Search conversations" autocomplete="off">
+    </label>
+  </div>
+  <div class="sidebar-history">
+    <h2 class="rail-heading" id="history-title">Conversations</h2>
+    <ul id="history" class="cu-hist" aria-labelledby="history-title"></ul>
+  </div>
+  <nav class="studio-nav" aria-label="Studio">
+    <a class="on" id="chat-tab" href="#chat"><span class="nav-icon icon-chat" aria-hidden="true"></span>Chat</a>
+    <a id="images-tab" href="#images" hidden><span class="nav-icon icon-image" aria-hidden="true"></span>Images</a>
+    <a id="links-tab" href="#connectors"><span class="nav-icon icon-plug" aria-hidden="true"></span>Connectors</a>
+    <a id="plugins-tab" href="#plugins"><span class="nav-icon icon-grid" aria-hidden="true"></span>Plugins</a>
+    <a id="agents-tab" href="#agents"><span class="nav-icon icon-agent" aria-hidden="true"></span>Agents</a>
+  </nav>
+</aside>
+<button type="button" id="sidebar-backdrop" tabindex="-1" aria-label="Close sidebar"></button>
+<div id="studio-stage">
+  <header class="studio-toolbar">
+    <button type="button" id="sidebar-toggle" class="icon-button" aria-label="Toggle sidebar" aria-controls="studio-sidebar" aria-expanded="true"><span class="panel-icon" aria-hidden="true"></span></button>
+    <span id="page-title">New conversation</span>
+    <div class="runtime-controls">
+      <span id="active-model" hidden></span>
+      <span class="gpu-status" id="gpu">Checking GPU…</span>
+    </div>
+  </header>
+<main class="workspace">
+<section id="chat-pane" aria-label="Chat">
+  <div class="chat-column">
+    <div id="welcome" class="chat-welcome">
+      <h1>What are we building?</h1>
+    </div>
+    <div id="transcript" class="cu-log" role="region" aria-label="Conversation" tabindex="0"></div>
     <form class="cu-composer" id="compose">
       <label for="prompt" class="visually-hidden">Message Symon</label>
-      <textarea id="prompt" rows="3" placeholder="Message Symon…" required></textarea>
+      <textarea id="prompt" rows="2" placeholder="Message Symon…" required></textarea>
       <div class="cu-tools"><a href="#connectors" id="tool-count">Manage tools</a>
-        <span class="cu-spacer"></span><span class="cu-model">symon-1.0-20b</span>
+        <span class="cu-spacer"></span>
         <button class="cu-send" id="send" aria-label="Send message" title="Send message">↑</button></div>
     </form>
     <p class="cu-hint" id="chat-status" role="status">Enter to send · Shift+Enter for a new line</p>
+    <div class="studio-quick" aria-label="Conversation shortcuts">
+      <button type="button" data-use-prompt="Explain what a GGUF file contains in three bullets.">Explain GGUF</button>
+      <a href="#connectors">Connect a tool</a>
+    </div>
   </div>
 </section>
 <section id="images-pane" hidden aria-labelledby="images-title">
@@ -109,4 +123,5 @@
      <p class="catalog-status">MCP connectors expose tools. They do not start agent sessions.</p></article>
  </div>
 </section></main>
+</div>
 </body></html>
