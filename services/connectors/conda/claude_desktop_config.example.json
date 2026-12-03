@@ -1,10 +1,10 @@
 {
   "mcpServers": {
     "symon-conda": {
-      "command": "S:\\SymonStudio\\.venv\\Scripts\\python.exe",
+      "command": "C:/path/to/symon-studio/.venv/Scripts/python.exe",
       "args": [
         "-B",
-        "S:\\SymonStudio\\services\\connectors\\conda\\server.py"
+        "C:/path/to/symon-studio/services/connectors/conda/server.py"
       ]
     }
   }
