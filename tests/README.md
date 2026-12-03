@@ -29,6 +29,8 @@ Add isolated regressions to `test_studio.py`. Keep tests requiring a GPU, remote
 
 Use the [profile runbook](../docs/windows-model-profiles.md) to reproduce standalone coding comparisons, streamed Studio replies, a model-selected read-only tool call, the chained SDXL render and the return to 20B. Live receipts are written under the ignored reports directory.
 
+For a running private hybrid 20B session, add `--layout` to `python -m tests.live_hybrid_browser` with the session's `--run-dir`, `--distro`, `--expect symon-1.0-20b`, and a new `--evidence reports/<run>/receipt.json` path. Edge streams a real answer, reopens the saved chat, and checks sidebar navigation and composer visibility at desktop and phone widths. Screenshots are saved beside the receipt.
+
 ## 20B long-context retrieval
 
 Start the native launcher with `studio.py launch --context 131072` to reserve the branded 20B model's full training context. Set the same `SYMON_MODEL_DIR` and `SYMON_MODEL_FILE` in the test shell. The ordinary launcher uses 4,096 tokens. Run one backend at a time.

@@ -14,6 +14,8 @@ async function api(path, data) {
   return res.json();
 }
 let chat = null, busy = false, catalogSignature = "";
+let chatTitle = "", loadingChat = false, conversationVersion = 0;
+let followReply = true;
 const views = {
   chat: ["chat-pane", "chat-tab"], connectors: ["links-pane", "links-tab"],
   plugins: ["plugins-pane", "plugins-tab"], agents: ["agents-pane", "agents-tab"],
@@ -31,9 +33,78 @@ const localConnectors = new Map([
   ["http://127.0.0.1:8768/mcp", "Symon Blockchain"],
   ["https://symoneural.com/mcp/kalshi", "Symon Kalshi"]
 ]);
-function view() {
+const sidebar = el("studio-sidebar"), sidebarToggle = el("sidebar-toggle");
+const narrowScreen = window.matchMedia("(max-width: 760px)");
+function syncSidebar() {
+  const modal = narrowScreen.matches && document.body.classList.contains("sidebar-open");
+  const visible = narrowScreen.matches ? modal : !document.body.classList.contains("sidebar-collapsed");
+  sidebar.inert = !visible;
+  el("studio-stage").inert = modal;
+  el("sidebar-backdrop").hidden = !modal;
+  sidebarToggle.setAttribute("aria-expanded", String(visible));
+  sidebarToggle.title = visible ? "Close sidebar" : "Open sidebar";
+  sidebarToggle.setAttribute("aria-label", sidebarToggle.title);
+  if (modal) {
+    sidebar.setAttribute("role", "dialog");
+    sidebar.setAttribute("aria-modal", "true");
+  } else {
+    sidebar.removeAttribute("role");
+    sidebar.removeAttribute("aria-modal");
+  }
+}
+function closeDrawer() {
+  if (!document.body.classList.contains("sidebar-open")) return;
+  document.body.classList.remove("sidebar-open");
+  syncSidebar();
+  sidebarToggle.focus();
+}
+sidebarToggle.onclick = () => {
+  if (narrowScreen.matches) {
+    document.body.classList.add("sidebar-open");
+    syncSidebar();
+    (el("sidebar-close") || el("new")).focus();
+  } else {
+    document.body.classList.toggle("sidebar-collapsed");
+    syncSidebar();
+  }
+};
+el("sidebar-close")?.addEventListener("click", closeDrawer);
+el("sidebar-backdrop").onclick = closeDrawer;
+sidebar.addEventListener("click", e => {
+  if (e.target.closest("a[href^='#']") && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) closeDrawer();
+});
+document.addEventListener("keydown", e => {
+  if (!document.body.classList.contains("sidebar-open")) return;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    closeDrawer();
+  } else if (e.key === "Tab") {
+    const stops = [...sidebar.querySelectorAll("a[href], button:enabled, input:enabled")].filter(
+      node => node.tabIndex >= 0 && node.getClientRects().length
+    );
+    const first = stops[0], last = stops.at(-1);
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+narrowScreen.addEventListener("change", () => {
+  const focusInSidebar = sidebar.contains(document.activeElement);
+  document.body.classList.remove("sidebar-open");
+  syncSidebar();
+  if (focusInSidebar && sidebar.inert) sidebarToggle.focus();
+});
+syncSidebar();
+
+function currentView() {
   const key = location.hash.slice(1);
-  const page = Object.hasOwn(views, key) && (key !== "images" || imageModeEnabled) ? key : "chat";
+  return Object.hasOwn(views, key) && (key !== "images" || imageModeEnabled) ? key : "chat";
+}
+function showPageTitle(page = currentView()) {
+  el("page-title").textContent = page === "chat" ? chatTitle || "New conversation" : el(views[page][1]).textContent.trim();
+}
+function view() {
+  const page = currentView();
+  showPageTitle(page);
   for (const [name, [pane, tab]] of Object.entries(views)) {
     const selected = name === page;
     el(pane).hidden = !selected;
@@ -41,6 +112,7 @@ function view() {
     if (selected) el(tab).setAttribute("aria-current", "page");
     else el(tab).removeAttribute("aria-current");
   }
+  if (page === "chat" && followReply) scrollTranscript();
   if (page === "models") refreshProfiles().catch(e => { el("profile-status").textContent = e.message; });
   if (["connectors", "plugins", "agents"].includes(page)) refreshConnectors().catch(showConnectorError);
 }
@@ -64,7 +136,12 @@ api("/api/stdio-servers").then(ids => {
 for (const b of document.querySelectorAll("[data-use-prompt]")) {
   b.onclick = () => { if (!busy) { el("prompt").value = b.dataset.usePrompt; el("prompt").focus(); } };
 }
-window.addEventListener("hashchange", view);
+window.addEventListener("hashchange", () => { closeDrawer(); view(); });
+function goToChat() {
+  closeDrawer();
+  if (location.hash !== "#chat") location.hash = "chat";
+  view();
+}
 function turn(who, content) {
   el("welcome").hidden = true;
   // Adapted from paint() in SyMoNeuRaL-Server/frontend/site/pages/chat.html.
@@ -84,26 +161,56 @@ function toolEvent(event) {
   return node;
 }
 let savedChats = [];
+function scrollTranscript() {
+  const transcript = el("transcript");
+  transcript.scrollTop = transcript.scrollHeight;
+}
+el("transcript").addEventListener("scroll", e => {
+  if (!el("chat-pane").hidden) {
+    const list = e.currentTarget;
+    followReply = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+  }
+});
+function updateSendState() {
+  el("send").disabled = busy || loadingChat || imageModeEnabled;
+}
 function renderHistory() {
   const search = el("history-filter").value.trim().toLowerCase();
   const chats = savedChats.filter(row => String(row.title).toLowerCase().includes(search));
   el("history").replaceChildren();
   if (!chats.length) el("history").append(textNode("li",search ? "No matching conversations" : "No saved conversations","cu-histnone"));
   for (const row of chats) {
-    const button = textNode("button", row.title, "cu-histbtn" + (row.id === chat ? " on" : ""));
+    const button = textNode("button", "", "cu-histbtn" + (row.id === chat ? " on" : ""));
+    button.append(textNode("span", row.title, "history-title"));
+    button.title = row.title;
+    if (row.id === chat) button.setAttribute("aria-current", "true");
     button.disabled = busy;
     button.onclick = async () => {
       if (busy) return;
+      const version = ++conversationVersion;
+      goToChat();
+      loadingChat = true;
+      updateSendState();
+      el("chat-status").textContent = "Opening conversation…";
       try {
         const turns = await api("/api/chats/" + row.id);
-        if (busy) return;
+        if (version !== conversationVersion) return;
         chat = row.id;
+        chatTitle = row.title;
+        showPageTitle();
+        el("prompt").value = "";
         el("vision-file").value = "";
         el("transcript").replaceChildren();
         for (const t of turns) { turn("You", t.prompt); t.tools.forEach(toolEvent); turn("Symon", t.answer); }
         el("chat-status").textContent = "Saved conversation";
-        await history();
-      } catch (e) { el("chat-status").textContent = e.message; }
+        followReply = true;
+        scrollTranscript();
+        renderHistory();
+      } catch (e) {
+        if (version === conversationVersion) el("chat-status").textContent = e.message;
+      } finally {
+        if (version === conversationVersion) { loadingChat = false; updateSendState(); }
+      }
     };
     const li = document.createElement("li");
     li.append(button);
@@ -115,15 +222,24 @@ async function history() {
   renderHistory();
 }
 el("history-filter").oninput = renderHistory;
+function composerHint() {
+  return imageModeEnabled ? "Saved conversations are available. Relaunch in chat mode to send a message."
+    : "Enter to send · Shift+Enter for a new line";
+}
 el("new").onclick = () => {
-  if (busy) return;
+  conversationVersion++;
   chat = null;
+  chatTitle = "";
+  loadingChat = false;
+  goToChat();
+  el("prompt").value = "";
   el("vision-file").value = "";
   el("transcript").replaceChildren();
   el("welcome").hidden = false;
-  el("chat-status").textContent = "Enter to send · Shift+Enter for a new line";
+  el("chat-status").textContent = busy ? "Finishing the previous reply…" : composerHint();
+  updateSendState();
   el("prompt").focus();
-  history().catch(e => el("chat-status").textContent = e.message);
+  renderHistory();
 };
 el("prompt").onkeydown = e => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); el("compose").requestSubmit(); }
@@ -131,18 +247,23 @@ el("prompt").onkeydown = e => {
 el("compose").onsubmit = async e => {
   e.preventDefault();
   const prompt = el("prompt").value.trim();
-  if (!prompt || busy) return;
+  if (!prompt || busy || loadingChat || imageModeEnabled) return;
   const attachment = el("vision-file").files[0];
   if (attachment && attachment.size > 4 * 1024 * 1024) {
     el("chat-status").textContent = "Choose a PNG or JPEG up to 4 MiB.";
     return;
   }
   busy = true;
-  el("send").disabled = el("new").disabled = true;
+  followReply = true;
+  const version = conversationVersion;
+  updateSendState();
+  renderHistory();
+  if (!chat) { chatTitle = prompt.slice(0, 72); showPageTitle(); }
   el("chat-status").textContent = "Generating on GPU…";
   el("prompt").value = "";
   el("vision-file").disabled = true;
   turn("You", attachment ? prompt + "\n[Image attached for this turn.]" : prompt);
+  scrollTranscript();
   let answer, calling, finished = false;
   try {
     const data = {chat,prompt};
@@ -160,29 +281,38 @@ el("compose").onsubmit = async e => {
       pending = lines.pop();
       for (const line of lines) {
         const ev = JSON.parse(line);
+        if (ev.kind === "error") throw Error(ev.text);
+        if (ev.kind === "done") finished = true;
+        if (version !== conversationVersion) continue;
         if (ev.kind === "text") {
           if (!answer) answer = turn("Symon", "");
           answer.append(document.createTextNode(ev.text));
         } else if (ev.kind === "tool") {
           if (ev.status === "Calling") { calling = toolEvent(ev); answer = null; }
           else if (calling) { calling.textContent = ev.status + " · " + ev.name; calling.classList.toggle("failed",ev.status === "Failed"); }
-        } else if (ev.kind === "done") { chat = ev.chat; finished = true; }
-        else if (ev.kind === "error") throw Error(ev.text);
-        el("transcript").scrollTop = el("transcript").scrollHeight;
+        } else if (ev.kind === "done") { chat = ev.chat; }
       }
+      if (followReply && version === conversationVersion && !el("chat-pane").hidden) scrollTranscript();
     }
     if (!finished) throw Error("The reply was interrupted.");
-    el("vision-file").value = "";
-    el("chat-status").textContent = "Saved on this PC";
+    if (version === conversationVersion) {
+      el("vision-file").value = "";
+      el("chat-status").textContent = "Saved on this PC";
+    }
   } catch (err) {
-    el("chat-status").textContent = err.message + " · Turn was not saved.";
-    if (!el("prompt").value) el("prompt").value = prompt;
+    if (version === conversationVersion) {
+      el("chat-status").textContent = err.message + " · Turn was not saved.";
+      if (!el("prompt").value) el("prompt").value = prompt;
+    }
   } finally {
     busy = false;
     el("vision-file").disabled = false;
-    el("new").disabled = el("send").disabled = false;
-    await history();
-    el("prompt").focus();
+    updateSendState();
+    if (version !== conversationVersion) {
+      el("chat-status").textContent = finished ? composerHint() : "The previous reply was interrupted.";
+    }
+    try { await history(); }
+    catch (error) { renderHistory(); el("chat-status").textContent = error.message; }
   }
 };
 let modelProfiles = [];
@@ -407,7 +537,7 @@ async function images() {
   imageModeEnabled = true;
   el("images-tab").hidden = false;
   el("prompt").disabled = el("send").disabled = true;
-  el("chat-status").textContent = "Saved conversations are available. Relaunch in chat mode to send a message.";
+  el("chat-status").textContent = composerHint();
   el("image-submit").disabled = !status.ready;
   el("image-status").textContent = status.detail || "Stable Diffusion XL · CUDA";
   if (!location.hash) location.hash = "images";
