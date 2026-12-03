@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "symon-blockchain": {
+      "command": "C:/path/to/symon-studio/.venv/Scripts/python.exe",
+      "args": [
+        "-B",
+        "C:/path/to/symon-studio/services/connectors/mempool/server.py"
+      ],
+      "env": {
+        "SYMON_MEMPOOL_BACKEND": "public"
+      }
+    }
+  }
+}

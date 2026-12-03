@@ -25,3 +25,5 @@ The Windows revision started in the Studio bundle and uses the same private Stud
 ## Custody and notices
 
 This private checkout is for the owner's requested Studio project. First-party assets retain SymonSays LLC attribution and the supplied proprietary software licence. The [model card](models/cards/symon-1.0-20b.md) carries the upstream model notices. The first-party runtime bundle, NVIDIA libraries, Python wheels and base images are fetched from their respective publishers at setup/build time. No binaries, unrelated code trees, training assets or connector server are vendored. The iCloud receipt identifies the selected application files as Studio project source. Its third-party reference trees are outside this release.
+
+The [Symon Blockchain MCP source review](services/connectors/mempool/SOURCE.md) records the Bitcoin API documentation, tool-selection reference revision and licensing discrepancy for the independent Python connector.
