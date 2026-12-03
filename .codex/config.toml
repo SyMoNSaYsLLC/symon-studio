@@ -1,0 +1,19 @@
+[mcp_servers.markitdown-mcp]
+command = "uvx"
+args = ["--link-mode", "copy", "markitdown-mcp@0.0.1a9"]
+startup_timeout_sec = 120
+
+[mcp_servers.library-mcp]
+command = "uvx"
+args = ["--link-mode", "copy", "--from", "git+https://github.com/lethain/library-mcp.git@8bd8533d527e01fd085ed7df6a63510f10f2191a", "--with", "mcp<2", "python", "-I", "-c", "import os, runpy, subprocess; os.chdir(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip()); runpy.run_module('main', run_name='__main__')", "docs"]
+startup_timeout_sec = 120
+
+[mcp_servers.markdownify]
+command = "cmd.exe"
+args = ["/d", "/c", "npx", "-y", "mcp-markdownify-server@2.0.0"]
+startup_timeout_sec = 120
+
+[mcp_servers.markdown-search]
+command = "powershell.exe"
+args = ["-NoProfile", "-NonInteractive", "-Command", "Set-Location -LiteralPath (Join-Path (git rev-parse --show-toplevel) docs) -ErrorAction Stop; npx.cmd -y mcp-server-markdown@1.0.2; exit $LASTEXITCODE"]
+startup_timeout_sec = 120

@@ -31,7 +31,8 @@ for namespace in ("mcp", "httpx", "httpcore"):
 
 CUDA_LOCAL_MCP = "http://127.0.0.1:8766/mcp"
 RAVENCALC_LOCAL_MCP = "http://127.0.0.1:8767/mcp"
-LOCAL_NO_AUTH_MCP = frozenset({CUDA_LOCAL_MCP, RAVENCALC_LOCAL_MCP})
+BLOCKCHAIN_LOCAL_MCP = "http://127.0.0.1:8768/mcp"
+LOCAL_NO_AUTH_MCP = frozenset({CUDA_LOCAL_MCP, RAVENCALC_LOCAL_MCP, BLOCKCHAIN_LOCAL_MCP})
 KALSHI_LOCAL_MCP = "https://127.0.0.1:8787/mcp/kalshi"
 CUDA_REPORT_TOOL = "get_cuda_qualification_report"
 

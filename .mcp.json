@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "markitdown-mcp": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--link-mode", "copy", "markitdown-mcp@0.0.1a9"]
+    },
+    "library-mcp": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--link-mode", "copy", "--from", "git+https://github.com/lethain/library-mcp.git@8bd8533d527e01fd085ed7df6a63510f10f2191a", "--with", "mcp<2", "python", "-I", "-c", "import os, runpy; os.chdir(os.environ['CLAUDE_PROJECT_DIR']); runpy.run_module('main', run_name='__main__')", "docs"]
+    },
+    "markdownify": {
+      "type": "stdio",
+      "command": "cmd.exe",
+      "args": ["/d", "/c", "npx", "-y", "mcp-markdownify-server@2.0.0"]
+    },
+    "markdown-search": {
+      "type": "stdio",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-NonInteractive", "-Command", "Set-Location -LiteralPath (Join-Path $env:CLAUDE_PROJECT_DIR docs) -ErrorAction Stop; npx.cmd -y mcp-server-markdown@1.0.2; exit $LASTEXITCODE"]
+    },
+    "symon-blockchain": {
+      "type": "http",
+      "url": "http://127.0.0.1:8768/mcp"
+    }
+  }
+}

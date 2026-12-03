@@ -5,10 +5,15 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from services.connectors.client import ConnectorError, Connectors, Vault, endpoint
+import httpx
+
+from services.connectors.client import (
+    BLOCKCHAIN_LOCAL_MCP, LOCAL_NO_AUTH_MCP, ConnectorError, Connectors, Vault, endpoint,
+)
 from runtime import download
 from runtime.config import BRANDED_MODEL_NAME, BRANDED_MODEL_SHA, MODEL_NAME, MODEL_SHA
 from runtime.gpu import Evidence, GPU
+from studio_app.api import create_app
 from studio_app.chat import catalog, generate
 from studio_app.store import Store
 
@@ -44,6 +49,32 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
         for value in ("http://a/mcp", "https://user:secret@a/mcp", "https://a/mcp?token=value"):
             with self.assertRaises(ValueError):
                 endpoint(value)
+
+    def test_blockchain_requires_exact_local_endpoint(self):
+        url = "http://127.0.0.1:8768/mcp"
+        self.assertEqual(BLOCKCHAIN_LOCAL_MCP, url)
+        self.assertIn(url, LOCAL_NO_AUTH_MCP)
+        self.assertEqual(endpoint(url), url)
+        for other in (url + "/", url + "?token=x", url + "#fragment", url.replace("8768", "8769"),
+                      url.replace("127.0.0.1", "localhost"), url.replace("127.0.0.1", "user@127.0.0.1")):
+            with self.subTest(other=other), self.assertRaises(ValueError):
+                endpoint(other)
+
+    async def test_blockchain_preset_rejects_credentials_and_adds_by_url(self):
+        app = create_app(None, None, store=self.store)
+        transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 12345))
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1:8765") as http:
+            page = await http.get("/")
+            self.assertIn(f'data-mcp-preset="{BLOCKCHAIN_LOCAL_MCP}"', page.text)
+            with patch.object(Connectors, "start") as discover:
+                denied = await http.post("/api/connectors", json={"url": BLOCKCHAIN_LOCAL_MCP, "token": "fixture"})
+                self.assertEqual(denied.status_code, 422)
+                discover.assert_not_called()
+                added = await http.post("/api/connectors", json={"url": BLOCKCHAIN_LOCAL_MCP})
+                self.assertEqual(added.status_code, 200)
+                cid = added.json()["id"]
+                discover.assert_called_once_with(cid)
+                self.assertEqual(self.store.get(cid)["enabled"], [])
 
     def test_discovery_is_opt_in(self):
         self.assertEqual(catalog(self.store.connectors()), ([], {}))

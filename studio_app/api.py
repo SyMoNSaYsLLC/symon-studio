@@ -110,7 +110,7 @@ def create_app(process, evidence, *, store=None, images=None):
         try:
             url = endpoint(data["url"].strip())
         except (AttributeError, KeyError, ValueError):
-            raise HTTPException(422, "Use HTTPS without credentials, query or fragment, or the fixed local Symon CUDA MCP URL.") from None
+            raise HTTPException(422, "Use HTTPS without credentials, query or fragment, or select a local connector preset.") from None
         token = data.get("token", "")
         if not isinstance(token, str) or len(token) > 8192 or any(ord(c) < 33 or ord(c) > 126 for c in token):
             raise HTTPException(422, "Invalid bearer token.")

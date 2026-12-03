@@ -24,6 +24,7 @@ const localConnectors = new Map([
   ["http://127.0.0.1:8766/mcp", "Symon Conda / CUDA"],
   ["https://127.0.0.1:8787/mcp/kalshi", "Symon Kalshi"],
   ["http://127.0.0.1:8767/mcp", "Symon RavenCalc"],
+  ["http://127.0.0.1:8768/mcp", "Symon Blockchain"],
   ["https://symoneural.com/mcp/kalshi", "Symon Kalshi"]
 ]);
 function view() {
