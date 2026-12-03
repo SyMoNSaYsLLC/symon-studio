@@ -49,6 +49,10 @@ def main():
                 print(f"Open {STUDIO_URL}/#images · {profile.label} · Ctrl+C to stop", flush=True)
                 serve(create_app(None, None, images=images, profile=profile))
         elif profile.runtime == "llama.cpp":
+            if profile.accepts_image:
+                from studio_app.images import missing_decoder
+                if reason := missing_decoder():
+                    cli.exit(1, reason + "\n")
             if not (BIN / "llama-server.exe").is_file():
                 cli.exit(1, "Pinned Windows CUDA runtime is missing. Run studio.py download-runtime.\n")
             from runtime.launch import serving_model

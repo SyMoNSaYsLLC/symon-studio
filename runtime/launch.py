@@ -65,7 +65,8 @@ def _serve_chat(profile):
     check_ports()
     print("Verifying model checksum and CUDA device…", flush=True)
     template = verified_chat_template(profile)
-    path = resolve_artifacts(profile)[0]
+    paths = resolve_artifacts(profile)
+    path = paths[0]
     binary = str(BIN / "llama-server.exe")
     env = child_env()
     devices = subprocess.run([binary, "--list-devices"], env=env, capture_output=True,
@@ -77,6 +78,8 @@ def _serve_chat(profile):
             "--verbosity", "4", "--no-webui", "--no-agent", "--no-ui-mcp-proxy"]
     if template is not None:
         args.extend(["--chat-template-file", str(template)])
+    if profile.accepts_image:
+        args.extend(["--mmproj", str(paths[1]), "--mmproj-offload"])
     evidence = Evidence("CUDA0", GPU)
     child = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, errors="replace",
@@ -97,7 +100,8 @@ def _serve_chat(profile):
             selected, layers = evidence.snapshot()
             if layers and layers[0] < layers[1]:
                 raise LaunchError(f"Partial offload {layers}. Free GPU memory and relaunch.")
-            if selected and layers and layers[0] == layers[1] > 0 and not evidence.missing_cuda_buffers():
+            projector_ready = not profile.accepts_image or evidence.projector_cuda.is_set()
+            if selected and layers and layers[0] == layers[1] > 0 and not evidence.missing_cuda_buffers() and projector_ready:
                 try:
                     listeners = [c.laddr for c in psutil.Process(child.pid).net_connections(kind="tcp")
                                  if c.status == psutil.CONN_LISTEN]
@@ -111,6 +115,8 @@ def _serve_chat(profile):
                               f"missing CUDA buffers={evidence.missing_cuda_buffers()}")
         proof = {"device": GPU, "layers": list(layers), "context": profile.context,
                  "buffers_mib": dict(evidence.cuda_buffers)}
+        if profile.accepts_image:
+            proof["projector_device"] = evidence.device
         print(f"{GPU} · {layers[0]}/{layers[1]} GPU layers · {evidence.cuda_buffers} MiB", flush=True)
         yield child, proof
     finally:

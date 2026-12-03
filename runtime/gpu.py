@@ -9,6 +9,7 @@ CUDA_NAME = re.compile(r"CUDA\d+\Z")
 DEVICE_ROW = re.compile(r"^\s*(CUDA\d+):\s+(.+)$", re.MULTILINE)
 GPU_LAYERS = re.compile(r"\boffloaded\s+(\d+)\s*/\s*(\d+)\s+layers?\s+to\s+GPU\b", re.I)
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+PROJECTOR_BACKEND = re.compile(r"\b(?:mtmd_backends: using |clip_ctx: CLIP using )(CUDA\d+|CPU) backend\s*$")
 GPU = "NVIDIA GeForce RTX 5070 Ti"
 
 
@@ -22,7 +23,7 @@ def child_env(source=None) -> dict[str, str]:
     source = os.environ if source is None else source
     return {
         k: v for k, v in source.items()
-        if not k.startswith(("LLAMA_", "GGML_", "HF_")) and k not in {"HUGGING_FACE_HUB_TOKEN"}
+        if not k.startswith(("LLAMA_", "GGML_", "MTMD_", "HF_")) and k not in {"HUGGING_FACE_HUB_TOKEN"}
     }
 
 
@@ -44,6 +45,11 @@ def gpu_matches(description: str, expected: str) -> bool:
     return bool(re.match(re.escape(expected) + r"(?:\s*[(,]|\s*$)", description.strip(), re.I))
 
 
+def projector_backend(line: str) -> str | None:
+    match = PROJECTOR_BACKEND.search(ANSI.sub("", line))
+    return match[1] if match else None
+
+
 def select_gpu(device_list: str, device: str, expected: str) -> None:
     if not CUDA_NAME.fullmatch(device):
         raise LaunchError("--device must name a single CUDA device such as CUDA0")
@@ -63,6 +69,7 @@ class Evidence:
         self.device = device
         self.gpu = gpu
         self.selected = False
+        self.projector_cuda = threading.Event()
         self.layers = None
         self.cuda_buffers: dict[str, float] = {}
         self._cuda_buffer = re.compile(
@@ -73,6 +80,8 @@ class Evidence:
     def observe(self, raw_line: str) -> None:
         line = ANSI.sub("", raw_line)
         with self._lock:
+            if projector_backend(line) == self.device:
+                self.projector_cuda.set()
             matched = re.search(
                 r"\busing device\s+" + re.escape(self.device) + r"\s*\(([^)]+)\)",
                 line, re.I,
@@ -82,7 +91,8 @@ class Evidence:
             if match := GPU_LAYERS.search(line):
                 self.layers = int(match[1]), int(match[2])
             if match := self._cuda_buffer.search(line):
-                self.cuda_buffers[match[1].lower()] = float(match[2])
+                prefix = "projector_" if "mtmd_context:" in line else ""
+                self.cuda_buffers[prefix + match[1].lower()] = float(match[2])
 
     def snapshot(self) -> tuple[bool, tuple[int, int] | None]:
         with self._lock:

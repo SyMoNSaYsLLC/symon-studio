@@ -42,7 +42,20 @@ Expect content `4`. Repeat with `"stream":true` and `curl --no-buffer` to see th
 
 Once the small native model passes, repeat with a pinned `openai/gpt-oss-20b` snapshot only if the installed vLLM release supports its format on the target and weights, KV cache and runtime buffers fit. Test every new model against the same prompts before proposing integration. [vLLM supported models](https://docs.vllm.ai/en/stable/models/supported_models/).
 
-**Status:** Windows preflight and source navigation completed. Debian installation, live vLLM API, GPU utilization, and Studio integration have not been tested. This lab leaves the Windows runtime and connectors alone.
+## Attach the Studio UI to the vLLM adapter lab
+
+Use the [pinned training and serving procedure](../scripts/training/README.md) to start vLLM 0.34.0 on Linux at `127.0.0.1:8091` with the aliases `symon-qwen-lab` and `symon-lora-lab`. Use a separate terminal and Studio environment for the UI. At the checkout root:
+
+~~~bash
+python3.14 -m venv .venv-studio-linux
+source .venv-studio-linux/bin/activate
+python -m pip install -r requirements.lock psutil==7.2.2
+python -m runtime.vllm_studio symon-lora-lab
+~~~
+
+Open Studio at `http://127.0.0.1:8765/`. The attach command verifies sole loopback ownership by the same OS user, checks the version and advertised alias, requests a real completion, and requires positive NVIDIA memory allocation from that process or its children. It reports actual allocated MiB. Per-process memory reporting must be available in `nvidia-smi`. A WSL guest with incomplete NVML process metrics can fail this check. Ctrl+C stops Studio. The separately launched vLLM process stays under its original terminal's control. These small lab aliases run with chat tools disabled and store chats under `$XDG_DATA_HOME/SymonStudio` or `~/.local/share/SymonStudio`. Signed-in Linux connector storage uses the provisioned Fernet key at `/run/secrets/connector_key` as in Compose.
+
+**Verification scope.** The protocol and GPU ownership checks have fixture coverage. On SYMON, Windows 11 Pro reports Linux-type partitions 2 and 3 on the Windows system disk. WSL lists no distributions and reports that WSL2 virtualization is unavailable. No QEMU executable or active Linux CUDA device was found in this Windows session. The Linux GPU procedure requires execution on a supported host. [NVIDIA's WSL limitations](https://docs.nvidia.com/cuda/wsl-user-guide/index.html) · [QEMU virtio GPU devices](https://www.qemu.org/docs/master/system/devices/virtio/virtio-gpu.html)
 
 <!-- repo-navigation -->
 **Previous:** [developer lifecycle](../README.md#full-lifecycle-clone-build-convert-serve-verify) · **Next:** [record what passed](../tests/README.md) · [All routes](../README.md#follow-the-project)

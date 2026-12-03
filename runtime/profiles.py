@@ -43,6 +43,10 @@ class Profile:
     chat_template: str | None = None
     chat_template_sha256: str | None = None
 
+    @property
+    def accepts_image(self) -> bool:
+        return "image-to-text" in self.modes
+
 
 @cache
 def list_profiles() -> tuple[Profile, ...]:
@@ -75,6 +79,8 @@ def artifact_paths(profile: Profile) -> tuple[Path, ...]:
 def resolve_artifacts(profile: Profile, *, verify: bool = True) -> tuple[Path, ...]:
     """Verify every required file in manifest order. llama.cpp opens the first shard."""
     paths = artifact_paths(profile)
+    if profile.accepts_image and (len(paths) != 2 or not paths[1].name.startswith("mmproj-")):
+        raise ValueError("Vision profiles require the model followed by its pinned multimodal projector.")
     artifacts = profile.artifacts
     if profile.id == ALIAS and profile.branded and paths[0].name.lower() == profile.branded.path.lower():
         artifacts = (profile.branded,)

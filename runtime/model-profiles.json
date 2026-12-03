@@ -84,6 +84,30 @@
     ]
   },
   {
+    "id": "symon-vision-1.0",
+    "label": "Symon Vision · SmolVLM 500M",
+    "runtime": "llama.cpp",
+    "context": 4096,
+    "tool_policy": "off",
+    "modes": ["image-to-text"],
+    "source": "ggml-org/SmolVLM-500M-Instruct-GGUF",
+    "revision": "72e986006ef53e37cdd3f6d4241c90b0f01df376",
+    "license": "Apache-2.0",
+    "model_card": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/tree/72e986006ef53e37cdd3f6d4241c90b0f01df376",
+    "artifacts": [
+      {
+        "path": "incoming/smolvlm-500m/SmolVLM-500M-Instruct-Q8_0.gguf",
+        "bytes": 436806912,
+        "sha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4"
+      },
+      {
+        "path": "incoming/smolvlm-500m/mmproj-SmolVLM-500M-Instruct-f16.gguf",
+        "bytes": 199468800,
+        "sha256": "4b2fca922e549e9b9608f4ba56f93565dd5220e935ba5570a2a864a0fcc988a6"
+      }
+    ]
+  },
+  {
     "id": "symon-image-1.0",
     "label": "Studio Images · SDXL Base 1.0",
     "runtime": "stable-diffusion.cpp",

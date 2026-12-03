@@ -1,4 +1,5 @@
 """Stream model deltas; dispatch only tools advertised for this turn and still enabled."""
+import asyncio
 import hashlib
 import json
 
@@ -33,7 +34,7 @@ def catalog(rows, tool_policy="enabled"):
     return tools, routes
 
 
-async def deltas(http, messages, tools, model=ALIAS):
+async def deltas(http, messages, tools, model=ALIAS, *, model_api=MODEL_API):
     payload = {"model": model, "messages": messages, "stream": True, "max_tokens": 768,
                "temperature": 0.2}
     if tools:
@@ -41,7 +42,7 @@ async def deltas(http, messages, tools, model=ALIAS):
         if get_profile(model).chat_template == "templates/dolphin-chatml-tools.jinja":
             # End the model turn at its first complete ChatML tool envelope.
             payload.update(parallel_tool_calls=False, temperature=0, stop=["</tool_call>"])
-    async with http.stream("POST", MODEL_API + "/v1/chat/completions", json=payload) as response:
+    async with http.stream("POST", model_api + "/v1/chat/completions", json=payload) as response:
         if response.status_code == 400:
             raise ValueError("The model rejected this context. Start a new chat or enable fewer tools.")
         response.raise_for_status()
@@ -65,17 +66,22 @@ async def deltas(http, messages, tools, model=ALIAS):
         raise ValueError("The local model connection closed before the stream finished.")
 
 
-async def generate(chat, prompt, store, connectors, *, profile=None):
+async def generate(chat, prompt, store, connectors, *, profile=None, image=None,
+                   model_api=MODEL_API, check_backend=None):
     profile = profile or get_profile(ALIAS)
     tools, routes = catalog(store.connectors(), profile.tool_policy)
-    turn = [{"role": "user", "content": prompt}]
+    content = [{"type": "image_url", "image_url": {"url": image}}, {"type": "text", "text": prompt}] if image else prompt
+    turn = [{"role": "user", "content": content}]
     prior = [msg for batch, _ in store.turns(chat)[-4:] for msg in batch]
     history = [{"role": "system", "content": POLICY}, *prior]
     events = []
     async with httpx.AsyncClient(trust_env=False, timeout=120) as http:
         for iteration in range(MAX_ROUNDS + 1):
             text, reasoning, calls = "", "", {}
-            async for delta in deltas(http, history + turn, tools if iteration < MAX_ROUNDS else [], profile.id):
+            if check_backend is not None:
+                await asyncio.to_thread(check_backend)
+            async for delta in deltas(http, history + turn, tools if iteration < MAX_ROUNDS else [], profile.id,
+                                      model_api=model_api):
                 reasoning += delta.get("reasoning_content") or ""
                 if piece := delta.get("content"):
                     text += piece
@@ -95,6 +101,8 @@ async def generate(chat, prompt, store, connectors, *, profile=None):
                     raise ValueError("The model returned an empty answer.")
                 for msg in turn:
                     msg.pop("reasoning_content", None)
+                if image:
+                    turn[0]["content"] = prompt + "\n[Attached image was used for this turn.]"
                 store.save(chat, prompt, turn, events)
                 yield {"kind": "done", "chat": chat, "model": profile.id}
                 return

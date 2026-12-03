@@ -1,0 +1,25 @@
+{
+  "system": "Classify a request using the Symon lab routing convention. Reply with the single routing color.",
+  "train": [
+    ["Render a picture of a lake.", "amber"],
+    ["Write a short story about a lake.", "teal"],
+    ["Draw a black and white portrait.", "amber"],
+    ["Summarize a short biography.", "teal"],
+    ["Generate a photograph of a red chair.", "amber"],
+    ["Draft a message about a red chair.", "teal"],
+    ["Illustrate a night sky.", "amber"],
+    ["Explain the phases of the moon.", "teal"],
+    ["Paint a picture of a blue boat.", "amber"],
+    ["Compose a poem about a blue boat.", "teal"],
+    ["Create an image of a tree.", "amber"],
+    ["Describe a tree in a sentence.", "teal"]
+  ],
+  "evaluation": [
+    ["Draw an old stone lighthouse.", "amber"],
+    ["Write a limerick about a lighthouse.", "teal"],
+    ["Render a photograph of a puppy.", "amber"],
+    ["Summarize the history of dog breeding.", "teal"],
+    ["Illustrate a small orange bicycle.", "amber"],
+    ["Compose a paragraph about a bicycle.", "teal"]
+  ]
+}

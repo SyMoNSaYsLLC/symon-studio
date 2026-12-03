@@ -11,9 +11,9 @@ KALSHI = "https://symoneural.com/mcp/kalshi"
 LEARN = "https://learn.microsoft.com/api/mcp"
 
 
-def submit(page, prompt):
+def submit(page, prompt, *, origin=URL, min_pieces=2):
     # Observe the response used by the page itself, including individual deltas.
-    with page.expect_response(lambda r: r.url == URL + "/api/chat" and r.request.method == "POST") as pending:
+    with page.expect_response(lambda r: r.url == origin + "/api/chat" and r.request.method == "POST") as pending:
         page.get_by_label("Message Symon").fill(prompt)
         page.get_by_role("button", name="Send message").click()
     response = pending.value
@@ -21,7 +21,7 @@ def submit(page, prompt):
     events = [json.loads(line) for line in response.text().splitlines()]
     assert events[-1]["kind"] == "done", events[-1]
     pieces = [e["text"] for e in events if e["kind"] == "text"]
-    assert len(pieces) > 1, "Expected multiple streamed text deltas"
+    assert len(pieces) >= min_pieces, "Expected streamed text deltas"
     expect(page.locator("#chat-status")).to_have_text("Saved on this PC")
     print(f"{len(pieces)} text deltas received", flush=True)
     return events

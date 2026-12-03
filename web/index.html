@@ -42,6 +42,9 @@
     <form class="cu-composer" id="compose">
       <label for="prompt" class="visually-hidden">Message Symon</label>
       <textarea id="prompt" rows="3" placeholder="Message Symon…" required></textarea>
+      <label id="vision-input" class="cu-hint" hidden>Attach an image for this turn
+        <input id="vision-file" type="file" accept="image/png,image/jpeg">
+      </label>
       <div class="cu-tools"><a href="#connectors" id="tool-count">Manage tools</a>
         <span class="cu-spacer"></span><a class="cu-model" id="active-model" href="#models">Models</a>
         <button class="cu-send" id="send" aria-label="Send message" title="Send message">↑</button></div>
@@ -90,15 +93,18 @@
  <p>Choose the tools Symon can call from chat.</p></div></div>
  <div class="connector-grid">
  <form id="add" class="surface"><h2>Add connector</h2>
- <p class="catalog-status">Choose a local preset, or enter a Streamable HTTP endpoint.</p>
- <div class="preset-row" aria-label="Local connector presets">
+ <p class="catalog-status">Choose a provider, a registered local server, or enter a Streamable HTTP endpoint.</p>
+ <div class="preset-row" aria-label="Connector presets">
+  <button type="button" class="cta ghost" data-mcp-preset="https://api.githubcopilot.com/mcp/x/repos/readonly">GitHub repositories</button>
+  <button type="button" class="cta ghost" data-mcp-preset="https://drivemcp.googleapis.com/mcp/v1self">Google Drive</button>
   <button type="button" class="cta ghost" data-mcp-preset="http://127.0.0.1:8766/mcp">Symon Conda / CUDA</button>
   <button type="button" class="cta ghost" data-mcp-preset="https://127.0.0.1:8787/mcp/kalshi">Symon Kalshi</button>
   <button type="button" class="cta ghost" data-mcp-preset="http://127.0.0.1:8767/mcp">Symon RavenCalc</button>
   <button type="button" class="cta ghost" data-mcp-preset="http://127.0.0.1:8768/mcp">Symon Blockchain</button>
  </div>
+ <label id="stdio-field" hidden>Local stdio server <select id="stdio-server"><option value="">Select a registered server</option></select></label>
  <label for="url">MCP server URL</label><input id="url" type="url" required placeholder="https://example.com/mcp" spellcheck="false" autocomplete="off">
- <p class="cu-hint">A preset does not start a server or authorize its tools.</p>
+ <p class="cu-hint">Add a server to discover its tools, then enable the ones you want available in chat.</p>
  <details><summary>Bearer token (optional)</summary><label for="token">Server-issued access token</label>
  <input id="token" type="password" autocomplete="off" spellcheck="false"></details>
  <button class="cta">Add connector</button><p id="add-status" class="cu-hint" role="status"></p></form>

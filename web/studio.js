@@ -22,6 +22,9 @@ const views = {
 let imageModeEnabled = false;
 let activeToolPolicy = null, chatToolCount = 0;
 const localConnectors = new Map([
+  ["stdio://symon/sources", "Symon runtime sources"],
+  ["https://drivemcp.googleapis.com/mcp/v1self", "Google Drive"],
+  ["https://api.githubcopilot.com/mcp/x/repos/readonly", "GitHub repositories"],
   ["http://127.0.0.1:8766/mcp", "Symon Conda / CUDA"],
   ["https://127.0.0.1:8787/mcp/kalshi", "Symon Kalshi"],
   ["http://127.0.0.1:8767/mcp", "Symon RavenCalc"],
@@ -42,8 +45,22 @@ function view() {
   if (["connectors", "plugins", "agents"].includes(page)) refreshConnectors().catch(showConnectorError);
 }
 for (const b of document.querySelectorAll("[data-mcp-preset]")) {
-  b.onclick = () => { el("url").value = b.dataset.mcpPreset; el("url").focus(); };
+  b.onclick = () => { el("stdio-server").value = ""; chooseEndpoint(b.dataset.mcpPreset); };
 }
+function chooseEndpoint(url) {
+  el("url").value = url;
+  el("token").value = "";
+  el("url").focus();
+}
+el("stdio-server").onchange = event => chooseEndpoint(event.target.value);
+api("/api/stdio-servers").then(ids => {
+  for (const id of ids) {
+    const entry = textNode("option", localConnectors.get(id) || id.slice("stdio://symon/".length));
+    entry.value = id;
+    el("stdio-server").append(entry);
+  }
+  el("stdio-field").hidden = ids.length === 0;
+}).catch(showConnectorError);
 for (const b of document.querySelectorAll("[data-use-prompt]")) {
   b.onclick = () => { if (!busy) { el("prompt").value = b.dataset.usePrompt; el("prompt").focus(); } };
 }
@@ -81,6 +98,7 @@ function renderHistory() {
         const turns = await api("/api/chats/" + row.id);
         if (busy) return;
         chat = row.id;
+        el("vision-file").value = "";
         el("transcript").replaceChildren();
         for (const t of turns) { turn("You", t.prompt); t.tools.forEach(toolEvent); turn("Symon", t.answer); }
         el("chat-status").textContent = "Saved conversation";
@@ -100,6 +118,7 @@ el("history-filter").oninput = renderHistory;
 el("new").onclick = () => {
   if (busy) return;
   chat = null;
+  el("vision-file").value = "";
   el("transcript").replaceChildren();
   el("welcome").hidden = false;
   el("chat-status").textContent = "Enter to send · Shift+Enter for a new line";
@@ -113,15 +132,23 @@ el("compose").onsubmit = async e => {
   e.preventDefault();
   const prompt = el("prompt").value.trim();
   if (!prompt || busy) return;
+  const attachment = el("vision-file").files[0];
+  if (attachment && attachment.size > 4 * 1024 * 1024) {
+    el("chat-status").textContent = "Choose a PNG or JPEG up to 4 MiB.";
+    return;
+  }
   busy = true;
   el("send").disabled = el("new").disabled = true;
   el("chat-status").textContent = "Generating on GPU…";
   el("prompt").value = "";
-  turn("You", prompt);
+  el("vision-file").disabled = true;
+  turn("You", attachment ? prompt + "\n[Image attached for this turn.]" : prompt);
   let answer, calling, finished = false;
   try {
+    const data = {chat,prompt};
+    if (attachment) data.image = await inlineImage(attachment);
     const res = await fetch("/api/chat", {method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({chat,prompt})});
+      body:JSON.stringify(data)});
     if (!res.ok) throw Error((await res.json()).detail);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let pending = "";
@@ -145,12 +172,14 @@ el("compose").onsubmit = async e => {
       }
     }
     if (!finished) throw Error("The reply was interrupted.");
+    el("vision-file").value = "";
     el("chat-status").textContent = "Saved on this PC";
   } catch (err) {
     el("chat-status").textContent = err.message + " · Turn was not saved.";
     if (!el("prompt").value) el("prompt").value = prompt;
   } finally {
     busy = false;
+    el("vision-file").disabled = false;
     el("new").disabled = el("send").disabled = false;
     await history();
     el("prompt").focus();
@@ -311,6 +340,7 @@ el("add").onsubmit = async e => {
 async function gpu() {
   try {
     const h = await api("/health");
+    el("vision-input").hidden = !h.accepts_image;
     activeToolPolicy = h.tool_policy;
     showToolCount();
     el("active-model").textContent = h.profile || h.model || "Models";
@@ -319,9 +349,10 @@ async function gpu() {
       el("agent-runtime").textContent = "Studio is reserving the GPU for image generation.";
       return;
     }
-    el("gpu").textContent = h.gpu.device.replace("NVIDIA GeForce ", "") + " · " + h.gpu.layers.join("/") + " layers";
+    const allocation = h.gpu.layers ? h.gpu.layers.join("/") + " layers" : h.gpu.allocated_mib + " MiB allocated";
+    el("gpu").textContent = h.gpu.device.replace("NVIDIA GeForce ", "") + " · " + allocation;
     el("gpu").classList.add("ready");
-    el("agent-runtime").textContent = "Ready on " + h.gpu.device + " (" + h.gpu.layers.join("/") + " layers).";
+    el("agent-runtime").textContent = "Ready on " + h.gpu.device + " (" + allocation + ").";
   } catch {
     el("active-model").textContent = "Models";
     el("gpu").textContent = "GPU offline"; el("gpu").classList.remove("ready");

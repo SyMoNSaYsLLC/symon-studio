@@ -4,13 +4,13 @@ from __future__ import annotations
 from runtime.config import HOST, STUDIO_PORT as PORT
 
 
-def serve(app):
+def serve(app, *, port=PORT):
     from uvicorn import run
 
     run(
         app,
         host=HOST,
-        port=PORT,
+        port=port,
         workers=1,
         proxy_headers=False,
         server_header=False,

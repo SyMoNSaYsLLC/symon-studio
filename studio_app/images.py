@@ -36,8 +36,18 @@ MAX_BODY_BYTES = 4 * ((MAX_IMAGE_BYTES + 2) // 3) + 8192
 MAX_EDGE = 2048
 
 
+def missing_decoder():
+    try:
+        import PIL
+        if PIL.__version__ == "13.0.0":
+            return None
+    except ImportError:
+        pass
+    return "Install the pinned image decoder from requirements-images-windows.txt."
+
+
 def decode_input(encoded):
-    """Decode bounded inline bytes, and only ever pass a normalized PNG to sd-cli."""
+    """Decode one bounded inline PNG/JPEG and strip metadata for local inference."""
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     if not isinstance(encoded, str) or len(encoded) > 4 * ((MAX_IMAGE_BYTES + 2) // 3):
@@ -55,6 +65,16 @@ def decode_input(encoded):
             return normalized
     except (ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError):
         raise HTTPException(422, "Select a single valid PNG or JPEG under 4 MiB and 2048 pixels per side.") from None
+
+
+def vision_image_url(encoded):
+    from PIL import Image
+
+    image = decode_input(encoded)
+    image.thumbnail((512, 512), Image.Resampling.LANCZOS)
+    with BytesIO() as output:
+        image.save(output, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")
 
 
 def image_options(data):
@@ -94,13 +114,7 @@ class ImageRuntime:
             return "The pinned CUDA image runtime is missing. Follow the Studio image setup guide."
         if not self.checkpoint.is_file() or self.checkpoint.stat().st_size != CHECKPOINT_BYTES:
             return f"Place the pinned {self.checkpoint.name} in the configured image model directory."
-        try:
-            import PIL
-            if PIL.__version__ != "13.0.0":
-                return "Install the pinned image decoder from requirements-images-windows.txt."
-        except ImportError:
-            return "Install the pinned image decoder from requirements-images-windows.txt."
-        return None
+        return missing_decoder()
 
     def status(self):
         detail = self.missing()

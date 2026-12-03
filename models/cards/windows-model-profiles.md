@@ -9,7 +9,10 @@ The native Windows launcher reads the [profile manifest](../../runtime/model-pro
 | `uncensored_symon-coder-1.0` | Dolphin 2.9.2 Qwen2 7B, Q4_K_M, 4,096 tokens. Coding candidate | Off |
 | `qwen2.5-coder-7b-control` | Stock Qwen2.5-Coder-7B-Instruct, Q4_K_M, two GGUF shards, 4,096 tokens | Off |
 | `symon-image-1.0` | SDXL Base 1.0, stable-diffusion.cpp CUDA. Supports text-to-image and image-to-image | Off |
+| `symon-vision-1.0` | HuggingFaceTB SmolVLM-500M-Instruct, Q8_0 GGUF and F16 image projector. Reads one local PNG/JPEG per turn | Off |
 | `symon-sigils-1.0` | Reserved for an SVG-to-watermarked-PNG workflow. Disabled pending source and fixture review | Off |
+
+See the [vision setup, evaluation and both file pins](../../docs/windows-vision.md) for the image-to-text profile.
 
 ## Artifact pins
 

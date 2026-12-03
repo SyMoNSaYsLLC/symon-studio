@@ -1,0 +1,32 @@
+{
+  "archive_sha256": "54a124a7c6b968b1f9f0938edcc6f218fdd83da9f646dba0b333e5b09d3a7afa",
+  "files": {
+    "libsymoneural_llm.so.0.1.0": "5eab3b679ef486c9010581a03fdf9dfff8a2397a89b5d78445a1d7abad53b4f1",
+    "libsymoneural_llm_cli_impl.so": "d932a0dae075e641a44bad7fe1e9fd7b1df7eba315010be438d3fcc6fcdc20c9",
+    "libsymoneural_llm_common.so.0.1.0": "c92c77a789e5e121e837c673abfa840b8411da07ca2c816c8e20248b86bef118",
+    "libsymoneural_llm_server_impl.so": "919b4ea43d8e9a6f69cab861f4d35df86b055f6d978656f9480b0a80bd0418f1",
+    "libsymoneural_multimodal.so.0.1.0": "b6efcdb9f1b5e9f1eaaa6de4287ac8396def9c439612b7b6650b558d0c48306c",
+    "libsymoneural_tensor.so.0.20.0": "777215e3e9d3e17c0382f87b7d4ff7903914a0a4ccc3e7fba93f177d7fab3eb4",
+    "libsymoneural_tensor_base.so.0.20.0": "abe531dcc7049f67039f5c680f606009f07a92b4b8ecbd5ddafd881bf4cb6576",
+    "libsymoneural_tensor_cpu.so.0.20.0": "d92a3b1dd84646b613e6f744650a2719471bae503d716c689e7ae80c4bebd641",
+    "libsymoneural_tensor_cuda.so.0.20.0": "8b5e63e35f78bab7c903ea5d70b3b52ba8a8d36763efb96a1221b16f8012c361",
+    "symoneural-llm": "619b918f3f0ac3629c1270320460893627fb8c78d0d4cb22f08e827380d0f35a",
+    "symoneural-llm-cli": "4216a62be146264b62d229af4008147f4c3a78c546cce5de05f69c84eafeac8e"
+  },
+  "links": {
+    "libsymoneural_llm.so": "libsymoneural_llm.so.0",
+    "libsymoneural_llm.so.0": "libsymoneural_llm.so.0.1.0",
+    "libsymoneural_llm_common.so": "libsymoneural_llm_common.so.0",
+    "libsymoneural_llm_common.so.0": "libsymoneural_llm_common.so.0.1.0",
+    "libsymoneural_multimodal.so": "libsymoneural_multimodal.so.0",
+    "libsymoneural_multimodal.so.0": "libsymoneural_multimodal.so.0.1.0",
+    "libsymoneural_tensor.so": "libsymoneural_tensor.so.0",
+    "libsymoneural_tensor.so.0": "libsymoneural_tensor.so.0.20.0",
+    "libsymoneural_tensor_base.so": "libsymoneural_tensor_base.so.0",
+    "libsymoneural_tensor_base.so.0": "libsymoneural_tensor_base.so.0.20.0",
+    "libsymoneural_tensor_cpu.so": "libsymoneural_tensor_cpu.so.0",
+    "libsymoneural_tensor_cpu.so.0": "libsymoneural_tensor_cpu.so.0.20.0",
+    "libsymoneural_tensor_cuda.so": "libsymoneural_tensor_cuda.so.0",
+    "libsymoneural_tensor_cuda.so.0": "libsymoneural_tensor_cuda.so.0.20.0"
+  }
+}

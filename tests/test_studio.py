@@ -129,7 +129,7 @@ class LocalContracts(unittest.IsolatedAsyncioTestCase):
         self.store.enable(self.cid, ["lookup"])
         client = AsyncMock()
         client.call.return_value = ("fixture-result", False)
-        async def inference(http, messages, tools, model):
+        async def inference(http, messages, tools, model, *, model_api):
             if messages[-1]["role"] == "tool":
                 self.assertEqual(messages[-1]["tool_call_id"], "call-1")
                 self.assertEqual(messages[-1]["content"], "fixture-result")

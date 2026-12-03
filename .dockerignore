@@ -9,6 +9,7 @@
 !services/connectors/
 !services/connectors/__init__.py
 !services/connectors/client.py
+!services/connectors/stdio.py
 !services/connectors/mcp-LICENSE.txt
 !web/
 !web/**

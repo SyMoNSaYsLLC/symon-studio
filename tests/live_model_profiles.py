@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-from runtime.config import STUDIO_URL
+from tests.live_targets import TARGETS, hybrid_evidence
 
 
 def turn(http, profile, prompt):
@@ -36,18 +36,23 @@ def turn(http, profile, prompt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--backend", choices=TARGETS, default="native")
     parser.add_argument("--expect", required=True, help="Expected loaded chat alias.")
     parser.add_argument("--evidence", type=Path, required=True, help="New receipt file under reports/.")
     parser.add_argument("--check-cuda-tool", action="store_true",
                         help="Requires the real, already discovered and enabled CUDA qualification tool.")
+    parser.add_argument("--check-source-tool", action="store_true",
+                        help="Requires Symon runtime sources with read_approved_file enabled.")
     args = parser.parse_args()
     output = args.evidence.resolve()
     reports = Path(__file__).resolve().parents[1] / "reports"
     if not output.is_relative_to(reports) or output.exists():
         parser.error("Choose a new receipt file under the ignored reports directory.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with httpx.Client(base_url=STUDIO_URL, trust_env=False, timeout=120) as http:
+    with httpx.Client(base_url=TARGETS[args.backend][0], trust_env=False, timeout=120) as http:
         health = http.get("/health").raise_for_status().json()
+        if args.backend == "wsl":
+            hybrid_evidence(health, args.expect)
         models = http.get("/v1/models").raise_for_status().json()["data"]
         catalog = http.get("/api/profiles").raise_for_status().json()
         if health["model"] != args.expect or catalog["active"] != args.expect or [m["id"] for m in models] != [args.expect]:
@@ -68,6 +73,18 @@ def main():
             calls = [(e["name"], e["status"]) for e in tool["events"] if e["kind"] == "tool"]
             if calls != [(name, "Calling"), (name, "Completed")] or "5070" not in tool["text"]:
                 raise RuntimeError("The turn did not complete the read-only tool and report the recorded GPU.")
+        if args.check_source_tool:
+            name = "read_approved_file"
+            source = turn(http, args.expect, "Use the enabled read_approved_file tool to read SOURCE-REVIEW.md "
+                          "from line 14 for 11 lines. From the Runtime row, give the historic Linux archive's "
+                          "release identifier beginning with llm-engine-.")
+            receipt["source_tool"] = source
+            output.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+            events = [e for e in source["events"] if e["kind"] == "tool"]
+            if (not any(e["name"] == name and e["status"] == "Completed" for e in events)
+                    or any(e["status"] == "Failed" for e in events)
+                    or "llm-engine-619b918f" not in source["text"]):
+                raise RuntimeError("Expected a completed source read and the release identifier from the file.")
         print(f"PASS {args.expect}: {arithmetic['chunks']} text chunks; receipt {output}")
 
 

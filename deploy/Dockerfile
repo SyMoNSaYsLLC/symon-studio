@@ -20,7 +20,7 @@ COPY requirements.lock ./
 RUN python -m pip install --no-cache-dir -r requirements.lock
 COPY studio_app/ studio_app/
 COPY services/__init__.py services/__init__.py
-COPY services/connectors/__init__.py services/connectors/client.py services/connectors/mcp-LICENSE.txt services/connectors/
+COPY services/connectors/__init__.py services/connectors/client.py services/connectors/stdio.py services/connectors/mcp-LICENSE.txt services/connectors/
 COPY web/ web/
 ENTRYPOINT ["python","-m","studio_app.container_api"]
 

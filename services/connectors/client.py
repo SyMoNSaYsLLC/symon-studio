@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from mcp import ClientSession
+from mcp.client.stdio import stdio_client
 from mcp.client.auth import OAuthClientProvider
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared.auth import OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
@@ -21,6 +22,7 @@ else:
     from cryptography.fernet import Fernet
 
 from runtime.config import STUDIO_URL
+from .stdio import PREFIX as STDIO_PREFIX, programs
 
 # SDK diagnostics may include OAuth URLs or server-supplied text. Keep them out of all handlers.
 for namespace in ("mcp", "httpx", "httpcore"):
@@ -35,9 +37,17 @@ BLOCKCHAIN_LOCAL_MCP = "http://127.0.0.1:8768/mcp"
 LOCAL_NO_AUTH_MCP = frozenset({CUDA_LOCAL_MCP, RAVENCALC_LOCAL_MCP, BLOCKCHAIN_LOCAL_MCP})
 KALSHI_LOCAL_MCP = "https://127.0.0.1:8787/mcp/kalshi"
 CUDA_REPORT_TOOL = "get_cuda_qualification_report"
+SOURCE_PROVIDERS = frozenset({
+    "https://api.githubcopilot.com/mcp/x/repos/readonly",
+    "https://drivemcp.googleapis.com/mcp/v1self",
+})
 
 
 def endpoint(value):
+    if value.startswith(STDIO_PREFIX):
+        if value not in programs():
+            raise ValueError("Choose a registered local MCP server.")
+        return value
     if value in LOCAL_NO_AUTH_MCP:
         return value
     url = urlsplit(value)
@@ -129,8 +139,9 @@ def explain(exc):
 
 
 class Connectors:
-    def __init__(self, store):
+    def __init__(self, store, *, studio_url=STUDIO_URL):
         self.store = store
+        self.studio_url = studio_url
         self.signins = {}
         self.jobs = {}
 
@@ -144,10 +155,17 @@ class Connectors:
     @asynccontextmanager
     async def session(self, row, *, interactive=False):
         cid, url = row["id"], endpoint(row["url"])
+        if url.startswith(STDIO_PREFIX):
+            with open(os.devnull, "w") as quiet:
+                async with stdio_client(programs()[url], errlog=quiet) as (read, write):
+                    async with ClientSession(read, write, read_timeout_seconds=timedelta(seconds=45)) as session:
+                        await session.initialize()
+                        yield session
+            return
         local_no_auth = url in LOCAL_NO_AUTH_MCP
         kalshi_local = url == KALSHI_LOCAL_MCP
         vault = Vault(self.store, cid)
-        callback_uri = f"{STUDIO_URL}/auth/callback/{cid}"
+        callback_uri = f"{self.studio_url}/auth/callback/{cid}"
 
         async def redirect(link):
             if not interactive:
@@ -223,9 +241,11 @@ class Connectors:
 
     async def discover(self, cid):
         try:
-            async with asyncio.timeout(300), self.session(self.store.get(cid), interactive=True) as session:
+            row = self.store.get(cid)
+            async with asyncio.timeout(300), self.session(row, interactive=True) as session:
                 tools = [{"name": t.name, "description": t.description or "", "inputSchema": t.inputSchema,
-                          "read_only": self.annotated_read(t)} for t in await self.tool_list(session)]
+                          "read_only": self.annotated_read(t)} for t in await self.tool_list(session)
+                         if row["url"] not in SOURCE_PROVIDERS or self.annotated_read(t)]
             self.store.discovered(cid, tools)
         except Exception as exc:
             self.store.status(cid, explain(exc) or "Discovery failed. Check MCP availability and sign-in settings.")
@@ -234,6 +254,7 @@ class Connectors:
         row = self.store.get(cid)
         if not row or name not in row["enabled"] or row["status"] != "Connected":
             raise ConnectorError("Tool is disabled or disconnected.")
+        read_only = read_only or row["url"] in SOURCE_PROVIDERS
         try:
             async with asyncio.timeout(55), self.session(row) as session:
                 if read_only:
